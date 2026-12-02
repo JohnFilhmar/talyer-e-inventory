@@ -23,14 +23,6 @@ updates:
         update-types: [minor, patch]
       backend-major:
         update-types: [major]
-    ignore:
-      # mongoose 9.10 requires mongodb driver ~7.6, whose handshake fails under
-      # Jest ("Missing required sub-document 'driver' in the client metadata
-      # document"), so every DB-backed suite times out. Plain node is fine.
-      # Upstream fix: NODE-7832 (mongodb/node-mongodb-native#5059). Drop this
-      # once a mongoose release depends on a driver that contains it.
-      - dependency-name: mongoose
-        versions: [">=9.10.0"]
 
   - package-ecosystem: npm
     directory: /frontend

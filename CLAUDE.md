@@ -25,12 +25,14 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 32 suites, 855 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 33 suites, 879 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
 node src/utils/seedBranches.js --confirm   # DESTRUCTIVE: deletes ALL existing branches, then seeds 3 Philippine branches into MONGODB_URI. Without --confirm it prints the target database and exits 1; under NODE_ENV=production it also needs --force-production. Importing the module does nothing.
 npm run migrate:product-model     # one-off: renames Product.model → Product.productModel; idempotent
+npm run import:products -- --file <csv> --target env:IMPORT_URI --test      # bulk product import: every check, then the writes rehearsed in a rolled-back transaction
+npm run import:products -- --file <csv> --target env:IMPORT_URI --confirm   # same checks, then commit. Keyed by _id, so a re-run inserts nothing; existing products only get blank/zero fields filled. --log-level silent|error|warn|info|debug
 
 # Backups (on the VPS, repo root). Nightly at midnight Manila via the runner's crontab.
 FORCE=1 scripts/backup.sh production              # back up now to /var/backups/talyer/production
@@ -220,10 +222,17 @@ with `CacheUtil.delPattern('cache:<domain>:*')` — and cross-domain too where r
 ### Logging
 
 [utils/logger.js](backend/src/utils/logger.js) exports a `pino` instance and it is the only
-logger. `backend/src` has no `console.*` calls left except in the four operator scripts
+logger. `backend/src` has no `console.*` calls left except in the five operator scripts
 (`seedBranches.js`, `migrateCounters.js`, `migrateProductModel.js`,
-`reconcileReservations.js`), which a human runs by hand and reads on a terminal; JSON would
-make those worse, not better.
+`reconcileReservations.js`, `importProducts/`), which a human runs by hand and reads on a
+terminal; JSON would make those worse, not better.
+
+`importProducts` takes its target as a URI (or `env:VAR`, which keeps the password out of
+shell history) and refuses a single-host `mongodb://` URI without `directConnection=true`:
+production's one-node replica set advertises its container hostname, so over an SSH tunnel
+the driver would otherwise chase a name it cannot resolve. It connects with
+`autoIndex: false` and instead checks that the unique `sku` and `barcode_unique` indexes
+already exist, because an index build racing its transaction aborts the import.
 
 **One JSON object per line on stdout, and nothing else.** Docker's `json-file` driver already
 captures it and [docker-compose.yml](docker-compose.yml) bounds it at 10 MB across three files,
@@ -700,7 +709,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 32 suites / 855 tests
+cd backend  && npm test        # jest --runInBand, 33 suites / 879 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -740,7 +749,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 32 suites / 855 tests, verified by CI's `backend-test` job:
+`npm test` is green: 33 suites / 879 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test
@@ -1006,10 +1015,15 @@ past the `~` range leaves the app off-SDK. Holding only majors was not enough: a
 `react-native-reanimated` needed a newer `react-native` and broke `npm ci`. An Expo SDK upgrade is
 a migration someone runs on purpose, not a pull request to review.
 
-Three more holds name the condition that lifts them, in
-[dependabot.yml](.github/dependabot.yml): backend `mongoose >=9.10.0` (its mongodb driver 7.6
-fails the handshake under Jest, NODE-7832), and frontend `typescript` and `eslint` majors (the
+Two more holds name the condition that lifts them, in
+[dependabot.yml](.github/dependabot.yml): frontend `typescript` and `eslint` majors (the
 lint plugins inside `eslint-config-next` do not support TypeScript 7 or ESLint 10 yet).
+The old backend `mongoose >=9.10.0` hold is gone. Its cause was mongodb driver 7.6+ loading
+`os` through a dynamic `import()`, which Jest's CommonJS sandbox rejects; the driver swallowed
+the rejection and handshook with empty metadata ("Missing required sub-document 'driver'"),
+so every DB suite timed out (NODE-7832). `tests/setup/dbHandler.js` now passes
+`runtimeAdapters: { os }` to `mongoose.connect`, which skips that import. Keep it: removing
+it brings the timeouts back on any driver from 7.6.
 Frontend `@types/node` majors are held to track the node:22 runtime.
 
 The auto-merge job waits on the checks it finds at runtime rather than a hardcoded list of names,

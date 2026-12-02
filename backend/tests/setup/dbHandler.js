@@ -1,3 +1,4 @@
+import os from 'os';
 import mongoose from 'mongoose';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 
@@ -19,7 +20,12 @@ const connect = async () => {
   });
   const uri = mongoServer.getUri();
 
-  await mongoose.connect(uri);
+  // The mongodb driver from 7.6 loads `os` with a dynamic `import('os')`, which
+  // Jest's CommonJS sandbox rejects in untransformed node_modules. The driver
+  // swallows that rejection and handshakes with empty client metadata, which the
+  // server refuses ("Missing required sub-document 'driver'"), so every suite
+  // timed out in beforeAll. Handing the driver `os` skips the import (NODE-7832).
+  await mongoose.connect(uri, { runtimeAdapters: { os } });
 };
 
 /**
