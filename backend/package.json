@@ -10,7 +10,8 @@
     "test:watch": "cross-env NODE_ENV=test jest --watch --runInBand",
     "test:coverage": "cross-env NODE_ENV=test jest --coverage --runInBand",
     "migrate:product-model": "node src/utils/migrateProductModel.js",
-    "migrate:counters": "node src/utils/migrateCounters.js"
+    "migrate:counters": "node src/utils/migrateCounters.js",
+    "import:products": "node src/utils/importProducts/index.js"
   },
   "keywords": [],
   "author": "",
