@@ -1015,10 +1015,15 @@ past the `~` range leaves the app off-SDK. Holding only majors was not enough: a
 `react-native-reanimated` needed a newer `react-native` and broke `npm ci`. An Expo SDK upgrade is
 a migration someone runs on purpose, not a pull request to review.
 
-Three more holds name the condition that lifts them, in
-[dependabot.yml](.github/dependabot.yml): backend `mongoose >=9.10.0` (its mongodb driver 7.6
-fails the handshake under Jest, NODE-7832), and frontend `typescript` and `eslint` majors (the
+Two more holds name the condition that lifts them, in
+[dependabot.yml](.github/dependabot.yml): frontend `typescript` and `eslint` majors (the
 lint plugins inside `eslint-config-next` do not support TypeScript 7 or ESLint 10 yet).
+The old backend `mongoose >=9.10.0` hold is gone. Its cause was mongodb driver 7.6+ loading
+`os` through a dynamic `import()`, which Jest's CommonJS sandbox rejects; the driver swallowed
+the rejection and handshook with empty metadata ("Missing required sub-document 'driver'"),
+so every DB suite timed out (NODE-7832). `tests/setup/dbHandler.js` now passes
+`runtimeAdapters: { os }` to `mongoose.connect`, which skips that import. Keep it: removing
+it brings the timeouts back on any driver from 7.6.
 Frontend `@types/node` majors are held to track the node:22 runtime.
 
 The auto-merge job waits on the checks it finds at runtime rather than a hardcoded list of names,
