@@ -18,8 +18,10 @@ import type { Product, ProductListParams } from '@/types/product';
 const PRODUCT_FILTER_DEFAULTS: Record<string, string | number> = {
   page: 1,
   limit: 12,
-  sortBy: 'createdAt',
-  sortOrder: 'desc',
+  // Best match, best first: a search lists exact and near matches before the
+  // rest, and with no search the API falls back to name A to Z.
+  sortBy: 'relevance',
+  sortOrder: 'asc',
   // Deleting a product is a soft delete — it stays in the collection with
   // isActive false and isDiscontinued true. Without this the catalog kept
   // listing everything ever deleted, and a deleted product stayed on screen
@@ -45,7 +47,7 @@ function parseNumericOrEmpty(raw: string): string {
 }
 
 /** Columns the API can sort by. Anything else is a hand-edited URL. */
-const SORT_FIELDS = ['name', 'sellingPrice', 'costPrice', 'createdAt', 'updatedAt'];
+const SORT_FIELDS = ['relevance', 'name', 'sellingPrice', 'costPrice', 'createdAt', 'updatedAt'];
 
 /**
  * Builds a parser that clamps an unrecognised value back to the default, so
@@ -60,8 +62,8 @@ function oneOf<T extends string>(allowed: readonly T[], fallback: T) {
 const PRODUCT_FILTER_PARSERS = {
   minPrice: parseNumericOrEmpty,
   maxPrice: parseNumericOrEmpty,
-  sortBy: oneOf(SORT_FIELDS, 'createdAt'),
-  sortOrder: oneOf(['asc', 'desc'], 'desc'),
+  sortBy: oneOf(SORT_FIELDS, 'relevance'),
+  sortOrder: oneOf(['asc', 'desc'], 'asc'),
   // `'all'` is this page's sentinel for "Active + archived" — see
   // `handleFilterChange`. Anything else falls back to the default.
   active: oneOf(['true', 'false', 'all'], 'true'),
@@ -201,8 +203,8 @@ function ProductsPageContent() {
       active: next.active ?? 'all',
       minPrice: next.minPrice?.toString() ?? '',
       maxPrice: next.maxPrice?.toString() ?? '',
-      sortBy: next.sortBy ?? 'createdAt',
-      sortOrder: next.sortOrder ?? 'desc',
+      sortBy: next.sortBy ?? 'relevance',
+      sortOrder: next.sortOrder ?? 'asc',
     };
 
     // Every input in ProductFilters commits through this one callback after the

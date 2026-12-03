@@ -62,8 +62,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     active: filters.active ?? '',
     minPrice: filters.minPrice?.toString() ?? '',
     maxPrice: filters.maxPrice?.toString() ?? '',
-    sortBy: filters.sortBy ?? 'createdAt',
-    sortOrder: filters.sortOrder ?? 'desc',
+    sortBy: filters.sortBy ?? 'relevance',
+    sortOrder: filters.sortOrder ?? 'asc',
   });
   
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -99,8 +99,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
         active: filters.active ?? '',
         minPrice: filters.minPrice?.toString() ?? '',
         maxPrice: filters.maxPrice?.toString() ?? '',
-        sortBy: filters.sortBy ?? 'createdAt',
-        sortOrder: filters.sortOrder ?? 'desc',
+        sortBy: filters.sortBy ?? 'relevance',
+        sortOrder: filters.sortOrder ?? 'asc',
       });
     }
   }
@@ -344,6 +344,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             value={localFilters.sortBy}
             onChange={(e) => handleLocalChange('sortBy', e.target.value)}
           >
+            <option value="relevance">Best match</option>
             <option value="createdAt">Date Added</option>
             <option value="updatedAt">Last Updated</option>
             <option value="name">Name</option>
@@ -355,8 +356,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             value={localFilters.sortOrder}
             onChange={(e) => handleLocalChange('sortOrder', e.target.value)}
           >
-            <option value="desc">Desc</option>
             <option value="asc">Asc</option>
+            <option value="desc">Desc</option>
           </select>
         </div>
       </div>

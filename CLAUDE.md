@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 33 suites, 879 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 34 suites, 889 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -338,6 +338,21 @@ than two makes.
 the literal key `key[]`). `GET /products/search` is *mixed*: one `q` matches the part (name, SKU,
 brand, `productModel`, barcode) and the motorcycle, by resolving motorcycle models to ids first
 and folding them into the same `$or`. It also accepts `motorcycleModel` with no `q` at all.
+
+**Staff search is ranked** ([utils/productRelevance.js](backend/src/utils/productRelevance.js)),
+for both `GET /products?search=` and `GET /products/search?q=`. Each word is matched on its own,
+so "slv 6200" finds "Bearing 6200rs" whose brand is SLV, and a product matching any word is
+included. The score orders them: every matched word is worth 100 (more words always win), with
+small bonuses for whole-word and word-start hits and hits in the name, and the whole query adds
+1000 for an exact name/SKU/barcode, 300 when the name starts with it, 200 as a phrase. `sortBy`
+defaults to `relevance` and `sortOrder` to `asc`, which means best match first; another
+`sortBy` orders by that field with relevance breaking ties, and `relevance` with no search falls
+back to name. Two details are load-bearing. Ranking returns ids only and the products are then
+loaded with `find()`, because `aggregate()` drops the virtuals (`profitMargin`, `primaryImage`)
+the list renders. And the filter is cast through `Product.find().cast()` first, because
+`aggregate()` does not cast and a string category id would silently match nothing. The old
+`$text` search ignored "6200" inside "6200rs"; the text index is no longer read by this path.
+The public catalog still uses the unranked single-pattern `productTextClauses`.
 
 Deleting a motorcycle model is refused while any product references it, and every mutation
 invalidates `cache:product:*` as well as its own keys — product reads embed populated fitment, so
@@ -709,7 +724,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 33 suites / 879 tests
+cd backend  && npm test        # jest --runInBand, 34 suites / 889 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -749,7 +764,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 33 suites / 879 tests, verified by CI's `backend-test` job:
+`npm test` is green: 34 suites / 889 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test
