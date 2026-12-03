@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 34 suites, 889 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 35 suites, 897 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -353,6 +353,17 @@ the list renders. And the filter is cast through `Product.find().cast()` first, 
 `aggregate()` does not cast and a string category id would silently match nothing. The old
 `$text` search ignored "6200" inside "6200rs"; the text index is no longer read by this path.
 The public catalog still uses the unranked single-pattern `productTextClauses`.
+
+**One product per name.** `POST /products` answers 409 with a `DUPLICATE_PRODUCT_NAME` error
+naming the existing product when the new name matches one already in the catalog, archived
+products included, after [utils/productName.js](backend/src/utils/productName.js) normalises
+both (case, punctuation and size separators ignored, "tubeless" read as "tl"). The form shows
+the existing product and a "Create anyway" that resends with `allowDuplicateName: true`, for
+genuine same-name items such as one part from two brands. This exists because of a production
+incident read at first as a cross-device sync bug: staff re-created an imported product they
+had not found, the stock picker ranked the older twin first, so stock landed there while they
+watched the new twin show 0 and added it again, and the photo was on one twin only. List
+sorts also end on `_id`, since two equal names otherwise swap places between refreshes.
 
 Deleting a motorcycle model is refused while any product references it, and every mutation
 invalidates `cache:product:*` as well as its own keys — product reads embed populated fitment, so
@@ -724,7 +735,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 34 suites / 889 tests
+cd backend  && npm test        # jest --runInBand, 35 suites / 897 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -764,7 +775,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 34 suites / 889 tests, verified by CI's `backend-test` job:
+`npm test` is green: 35 suites / 897 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test

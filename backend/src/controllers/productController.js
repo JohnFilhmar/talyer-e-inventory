@@ -10,6 +10,7 @@ import { asObjectId, asEnum } from '../utils/narrowing.js';
 import { pickFields } from '../utils/pickFields.js';
 import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
 import { rankedProductIds } from '../utils/productRelevance.js';
+import { findSameNamedProduct } from '../utils/productName.js';
 import { CACHE_TTL, PAGINATION } from '../config/constants.js';
 
 /**
@@ -210,7 +211,9 @@ export const getProducts = asyncHandler(async (req, res) => {
     Product.find(query)
       .populate('category', 'name code color')
       .populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT)
-      .sort({ [field]: ascending ? 1 : -1 })
+      // `_id` breaks ties: two products with the same name otherwise come back
+      // in either order, so they swap places between refreshes and pages.
+      .sort({ [field]: ascending ? 1 : -1, _id: 1 })
       .skip(skip)
       .limit(limitNum),
     Product.countDocuments(query)
@@ -340,13 +343,27 @@ export const createProduct = asyncHandler(async (req, res) => {
     barcode,
     images,
     specifications,
-    tags
+    tags,
+    allowDuplicateName
   } = req.body;
 
   // Check if category exists
   const categoryExists = await Category.findById(category);
   if (!categoryExists) {
     return ApiResponse.error(res, 404, 'Category not found');
+  }
+
+  // A second product under an existing name splits one item in two: stock
+  // goes to whichever one the picker shows first while staff watch the other,
+  // and the photo appears on one of them only. Refuse unless the caller says
+  // the twin is intended (same name, different brand, for example).
+  if (allowDuplicateName !== true) {
+    const twin = await findSameNamedProduct(name);
+    if (twin) {
+      return ApiResponse.error(res, 409, `A product named "${twin.name}" already exists (${twin.sku})`, [
+        { code: 'DUPLICATE_PRODUCT_NAME', field: 'name', productId: String(twin._id), sku: twin.sku, name: twin.name }
+      ]);
+    }
   }
 
   const fitment = await validateMotorcycleModels(motorcycleModels);
