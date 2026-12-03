@@ -102,6 +102,11 @@ export interface CreateProductPayload {
   images?: ProductImageInput[];
   specifications?: ProductSpecifications;
   tags?: string[];
+  /**
+   * Create even though a product with the same name already exists. Without it
+   * the API answers 409 with a `DUPLICATE_PRODUCT_NAME` error naming the twin.
+   */
+  allowDuplicateName?: boolean;
 }
 
 /**

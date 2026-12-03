@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { isAxiosError } from 'axios';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Save, TrendingUp, X, Plus, ScanLine } from 'lucide-react';
@@ -35,6 +36,25 @@ import {
 interface ProductFormProps {
   mode: 'create' | 'edit';
   productId?: string;
+}
+
+interface ExistingProduct {
+  productId: string;
+  sku: string;
+  name: string;
+}
+
+// The API refuses a create whose name matches an existing product with a 409
+// and one `DUPLICATE_PRODUCT_NAME` error describing that product.
+function duplicateFrom(cause: unknown): ExistingProduct | null {
+  if (!isAxiosError(cause) || cause.response?.status !== 409) return null;
+  const body: unknown = cause.response.data;
+  if (typeof body !== 'object' || body === null || !('errors' in body) || !Array.isArray(body.errors)) return null;
+  const first: unknown = body.errors[0];
+  if (typeof first !== 'object' || first === null) return null;
+  const { code, productId, sku, name } = first as Record<string, unknown>;
+  if (code !== 'DUPLICATE_PRODUCT_NAME' || typeof productId !== 'string') return null;
+  return { productId, sku: String(sku ?? ''), name: String(name ?? '') };
 }
 
 /**
@@ -91,6 +111,10 @@ function ProductForm({ mode, productId }: ProductFormProps) {
   // change a section the user opened by hand (to enter a real price, say)
   // would stay open for every product created after it in the same session.
   const [createCount, setCreateCount] = React.useState(0);
+  // Set when the API reports a product with this name already exists. Staff
+  // re-creating an item they could not find is how stock ended up on one twin
+  // while they watched the other, so the form stops and points at it.
+  const [duplicateOf, setDuplicateOf] = React.useState<ExistingProduct | null>(null);
 
   const isSubmitting =
     createMutation.isPending || updateMutation.isPending || uploadImageMutation.isPending;
@@ -199,8 +223,12 @@ function ProductForm({ mode, productId }: ProductFormProps) {
     }
   }, [isEditing, product, reset]);
 
-  // Handle form submission
-  const onSubmit = async (data: CreateProductFormData | UpdateProductFormData) => {
+  // Saves the form; `allowDuplicateName` is true only from the "Create anyway"
+  // button shown after the API reported a product with the same name.
+  const saveProduct = async (
+    data: CreateProductFormData | UpdateProductFormData,
+    allowDuplicateName: boolean
+  ) => {
     try {
       // Clean up empty optional fields
       const cleanData = {
@@ -232,8 +260,12 @@ function ProductForm({ mode, productId }: ProductFormProps) {
         });
         targetId = productId;
       } else {
-        const newProduct = await createMutation.mutateAsync(cleanData as CreateProductFormData);
+        const newProduct = await createMutation.mutateAsync({
+          ...(cleanData as CreateProductFormData),
+          ...(allowDuplicateName && { allowDuplicateName: true }),
+        });
         targetId = newProduct._id;
+        setDuplicateOf(null);
       }
 
       // Photos can only be uploaded once the product has an id, so this runs
@@ -260,10 +292,13 @@ function ProductForm({ mode, productId }: ProductFormProps) {
         action: { label: 'View', href: `/products/${targetId}` },
       });
       setFocus('name');
-    } catch {
-      // Error handled by mutation state
+    } catch (cause) {
+      // Other errors are shown from the mutation state.
+      setDuplicateOf(duplicateFrom(cause));
     }
   };
+
+  const onSubmit = (data: CreateProductFormData | UpdateProductFormData) => saveProduct(data, false);
 
   /**
    * Uploads staged photos one at a time. Sequential, not parallel: the server
@@ -433,8 +468,36 @@ function ProductForm({ mode, productId }: ProductFormProps) {
           </div>
         )}
 
+        {duplicateOf && (
+          <Alert variant="warning" title="This product already exists">
+            <p>
+              {duplicateOf.sku} &ldquo;{duplicateOf.name}&rdquo; has the same name. Add stock or
+              a photo to it instead, unless this really is a different item.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-3">
+              <Link
+                href={`/products/${duplicateOf.productId}`}
+                className="text-sm font-semibold text-black dark:text-gray-100 underline"
+              >
+                Open {duplicateOf.sku}
+              </Link>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setDuplicateOf(null);
+                  void handleSubmit((data) => saveProduct(data, true))();
+                }}
+                className="text-sm font-semibold text-black dark:text-gray-100 underline disabled:opacity-50"
+              >
+                Create anyway
+              </button>
+            </div>
+          </Alert>
+        )}
+
         {/* Error Alert */}
-        {error && (
+        {error && !duplicateOf && (
           <Alert variant="error">
             {error.message}
           </Alert>
