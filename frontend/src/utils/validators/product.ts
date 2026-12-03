@@ -256,7 +256,7 @@ export const productFilterSchema = z.object({
   maxPrice: z.number().min(0).optional(),
   page: z.number().int().min(1).optional(),
   limit: z.number().int().min(1).max(100).optional(),
-  sortBy: z.enum(['name', 'sellingPrice', 'costPrice', 'createdAt', 'updatedAt']).optional(),
+  sortBy: z.enum(['relevance', 'name', 'sellingPrice', 'costPrice', 'createdAt', 'updatedAt']).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
 });
 

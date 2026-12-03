@@ -8,7 +8,8 @@ import CacheUtil from '../utils/cache.js';
 import { escapeRegex } from '../utils/regex.js';
 import { asObjectId, asEnum } from '../utils/narrowing.js';
 import { pickFields } from '../utils/pickFields.js';
-import { parseMotorcycleModelFilter, productTextClauses } from '../utils/productSearch.js';
+import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
+import { rankedProductIds } from '../utils/productRelevance.js';
 import { CACHE_TTL, PAGINATION } from '../config/constants.js';
 
 /**
@@ -16,9 +17,12 @@ import { CACHE_TTL, PAGINATION } from '../config/constants.js';
  *
  * Exported because the route's `enumRule` and the controller both need it and
  * two copies would drift, the same arrangement `STOCK_SORT_FIELDS` uses.
- * Matches `ProductListParams` in `frontend/src/types/product.ts`.
+ * Matches `ProductListParams` in `frontend/src/types/product.ts`. `relevance`
+ * ranks by how closely a product matches `search` (best first when ascending)
+ * and falls back to `name` when there is no search.
  */
 export const PRODUCT_SORT_FIELDS = [
+  'relevance',
   'name',
   'sellingPrice',
   'costPrice',
@@ -108,6 +112,12 @@ const findBarcodeConflict = async (barcode, excludeId) => {
   return Product.findOne(query).select('sku name').lean();
 };
 
+// `$in` returns documents in storage order, so put them back in ranked order.
+const inRankOrder = (ids, docs) => {
+  const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
+  return ids.map((id) => byId.get(String(id))).filter(Boolean);
+};
+
 const barcodeConflictMessage = (product) =>
   `Barcode already assigned to ${product.name} (${product.sku})`;
 
@@ -128,8 +138,8 @@ export const getProducts = asyncHandler(async (req, res) => {
     maxPrice,
     page = 1,
     limit = 20,
-    sortBy = 'createdAt',
-    sortOrder = 'desc'
+    sortBy = 'relevance',
+    sortOrder = 'asc'
   } = req.query;
 
   // Build query
@@ -163,13 +173,10 @@ export const getProducts = asyncHandler(async (req, res) => {
     query.isDiscontinued = discontinued === 'true';
   }
   
-  if (search) {
-    // `$search` takes a string, so a non-string here would be an operator
-    // object reaching the text index. String() is the narrowing; the value is
-    // otherwise passed through as the free text it is meant to be.
-    query.$text = { $search: String(search) };
-  }
-  
+  // Only a string is free text; an array or object from a crafted query string
+  // is ignored rather than coerced into a pattern.
+  const searchText = typeof search === 'string' ? search.trim() : '';
+
   if (minPrice || maxPrice) {
     query.sellingPrice = {};
     if (minPrice) query.sellingPrice.$gte = parseFloat(minPrice);
@@ -184,16 +191,26 @@ export const getProducts = asyncHandler(async (req, res) => {
   // Sort. `sortBy` lands in a property *name*, which is what CodeQL's
   // remote-property-injection query reports: the route's allow-list lives in
   // another module, so the controller was writing a key it had not checked.
-  // Narrowed here, the key can only be one of five strings this file owns.
-  const sortField = asEnum(sortBy, PRODUCT_SORT_FIELDS) ?? 'createdAt';
-  const sort = { [sortField]: sortOrder === 'asc' ? 1 : -1 };
+  // Narrowed here, the key can only be one of the strings this file owns.
+  const sortField = asEnum(sortBy, PRODUCT_SORT_FIELDS) ?? 'relevance';
+  const ascending = sortOrder !== 'desc';
 
-  // Execute query
+  if (searchText) {
+    const { ids, total } = await rankedProductIds({
+      query: searchText, filter: query, sortField, ascending, skip, limit: limitNum
+    });
+    const docs = await Product.find({ _id: { $in: ids } })
+      .populate('category', 'name code color')
+      .populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT);
+    return ApiResponse.paginate(res, inRankOrder(ids, docs), pageNum, limitNum, total, 'Products retrieved successfully');
+  }
+
+  const field = sortField === 'relevance' ? 'name' : sortField;
   const [products, total] = await Promise.all([
     Product.find(query)
       .populate('category', 'name code color')
       .populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT)
-      .sort(sort)
+      .sort({ [field]: ascending ? 1 : -1 })
       .skip(skip)
       .limit(limitNum),
     Product.countDocuments(query)
@@ -276,17 +293,27 @@ export const searchProducts = asyncHandler(async (req, res) => {
     query.motorcycleModels = { $in: motorcycleModelIds };
   }
 
-  if (q) {
-    // Mixed search: the same box resolves a part and a motorcycle. Shared with
-    // the public catalog, see utils/productSearch.js.
-    query.$or = await productTextClauses(q);
-  }
+  const limitNum = parseInt(limit);
+  const select = 'sku name brand productModel sellingPrice images category motorcycleModels';
+  let products;
 
-  const products = await Product.find(query)
-    .select('sku name brand productModel sellingPrice images category motorcycleModels')
-    .populate('category', 'name code')
-    .populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT)
-    .limit(parseInt(limit));
+  if (typeof q === 'string' && q.trim()) {
+    // Ranked before the limit is applied, so the picker's ten rows are the ten
+    // best matches rather than the first ten found. Each word may hit a product
+    // field or a motorcycle the product fits (mixed search).
+    const { ids } = await rankedProductIds({ query: q.trim(), filter: query, limit: limitNum });
+    const docs = await Product.find({ _id: { $in: ids } })
+      .select(select)
+      .populate('category', 'name code')
+      .populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT);
+    products = inRankOrder(ids, docs);
+  } else {
+    products = await Product.find(query)
+      .select(select)
+      .populate('category', 'name code')
+      .populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT)
+      .limit(limitNum);
+  }
 
   // Cache for short time
   await CacheUtil.set(cacheKey, products, CACHE_TTL.SHORT);

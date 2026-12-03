@@ -148,7 +148,8 @@ export interface ProductListParams {
   maxPrice?: number;
   page?: number;
   limit?: number;
-  sortBy?: 'name' | 'sellingPrice' | 'costPrice' | 'createdAt' | 'updatedAt';
+  /** `relevance` ranks by closeness to `search` (best first when ascending); without a search the API sorts by name. */
+  sortBy?: 'relevance' | 'name' | 'sellingPrice' | 'costPrice' | 'createdAt' | 'updatedAt';
   sortOrder?: 'asc' | 'desc';
 }
 
