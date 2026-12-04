@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 37 suites, 915 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 39 suites, 927 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -33,6 +33,7 @@ node src/utils/seedBranches.js --confirm   # DESTRUCTIVE: deletes ALL existing b
 npm run migrate:product-model     # one-off: renames Product.model → Product.productModel; idempotent
 npm run import:products -- --file <csv> --target env:IMPORT_URI --test      # bulk product import: every check, then the writes rehearsed in a rolled-back transaction
 npm run import:products -- --file <csv> --target env:IMPORT_URI --confirm   # same checks, then commit. Keyed by _id, so a re-run inserts nothing; existing products only get blank/zero fields filled. --log-level silent|error|warn|info|debug
+npm run migrate:product-indexes [--apply]   # one-off: SKU and barcode unique among ACTIVE products only (replaces sku_1 / barcode_unique); report unless --apply, idempotent
 
 # Backups (on the VPS, repo root). Nightly at midnight Manila via the runner's crontab.
 FORCE=1 scripts/backup.sh production              # back up now to /var/backups/talyer/production
@@ -355,8 +356,8 @@ the list renders. And the filter is cast through `Product.find().cast()` first, 
 The public catalog still uses the unranked single-pattern `productTextClauses`.
 
 **One product per name.** `POST /products` answers 409 with a `DUPLICATE_PRODUCT_NAME` error
-naming the existing product when the new name matches one already in the catalog, archived
-products included, after [utils/productName.js](backend/src/utils/productName.js) normalises
+naming the existing product when the new name matches an active product's (archived ones never
+count, see below), after [utils/productName.js](backend/src/utils/productName.js) normalises
 both (case, punctuation and size separators ignored, "tubeless" read as "tl"). The form shows
 the existing product and a "Create anyway" that resends with `allowDuplicateName: true`, for
 genuine same-name items such as one part from two brands. This exists because of a production
@@ -364,6 +365,22 @@ incident read at first as a cross-device sync bug: staff re-created an imported 
 had not found, the stock picker ranked the older twin first, so stock landed there while they
 watched the new twin show 0 and added it again, and the photo was on one twin only. List
 sorts also end on `_id`, since two equal names otherwise swap places between refreshes.
+
+**Identity is unique among active products only.** SKU, barcode and name may repeat an
+archived product's; an archived product never blocks a create or an edit. The partial unique
+indexes `sku_active_unique` and `barcode_active_unique` (`partialFilterExpression` on
+`isActive: true`) are the guarantee, and the controller pre-checks so the error names the
+holder. The reverse direction is where a clash is possible: restoring an archived product, or
+setting `isActive: true` through the edit form, answers 409 when an active product holds its
+SKU, barcode or name, listing every clash (`findActiveConflicts` in
+[utils/productConflicts.js](backend/src/utils/productConflicts.js)), and the edit path checks
+the values it is about to save. A database created before this change still has the
+all-products `sku_1` and `barcode_unique` indexes; `npm run migrate:product-indexes` replaces
+them (report by default, `--apply` to write; builds the new indexes before dropping the old,
+and refuses while two active products share a SKU or barcode). MongoDB 7.0 accepts the new
+indexes beside the old ones, so deploying before migrating is safe; until the migration runs
+the old indexes simply keep enforcing the stricter rule. The plain `barcode_1` lookup index is
+not unique and is left in place.
 
 **Specification units.** `specifications` holds `weight`, `volume` and `dimensions`, each with
 its own unit field (`weightUnit`, `volumeUnit`, `dimensionsUnit`, enums in `SPEC_UNITS` in
@@ -751,7 +768,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 37 suites / 915 tests
+cd backend  && npm test        # jest --runInBand, 39 suites / 927 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -791,7 +808,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 37 suites / 915 tests, verified by CI's `backend-test` job:
+`npm test` is green: 39 suites / 927 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test

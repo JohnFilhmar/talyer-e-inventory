@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Plus, Package, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProducts, useDeleteProduct, useRestoreProduct } from '@/hooks/useProducts';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { ProductGrid, ProductFilters, DeleteProductModal } from '@/components/products';
 import { Button } from '@/components/ui/Button';
@@ -336,7 +337,7 @@ function ProductsPageContent() {
 
       {restoreMutation.error && (
         <Alert variant="error" className="mb-4">
-          {restoreMutation.error.message}
+          {apiErrorMessage(restoreMutation.error)}
         </Alert>
       )}
 
