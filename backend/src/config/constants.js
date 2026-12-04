@@ -49,6 +49,18 @@ export const SERVICE_PRIORITY = {
   URGENT: 'urgent'
 };
 
+/**
+ * Units a product's specification measurements may be recorded in. Mirrored by
+ * `SPEC_UNITS` in frontend/src/utils/validators/product.ts. A measurement with no
+ * unit stored reads as the first-listed default the UI always showed: kg for
+ * weight and cm for dimensions.
+ */
+export const SPEC_UNITS = {
+  VOLUME: ['ml', 'L', 'fl oz', 'qt', 'gal'],
+  WEIGHT: ['kg', 'g'],
+  DIMENSIONS: ['cm', 'mm', 'in'],
+};
+
 export const CACHE_TTL = {
   SHORT: 300,        // 5 minutes
   MEDIUM: 1800,      // 30 minutes

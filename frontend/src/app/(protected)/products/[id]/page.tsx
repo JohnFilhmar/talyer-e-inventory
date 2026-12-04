@@ -341,19 +341,44 @@ export default function ProductDetailPage() {
                 Specifications
               </h2>
               <div className="bg-gray-50 dark:bg-gray-800 rounded-lg divide-y divide-gray-200 dark:divide-gray-700">
+                {product.specifications.size && (
+                  <div className="flex justify-between py-2 px-4">
+                    <span className="text-gray-500 dark:text-gray-400">Size</span>
+                    <span className="text-gray-900 dark:text-gray-100">{product.specifications.size}</span>
+                  </div>
+                )}
+                {product.specifications.volume && (
+                  <div className="flex justify-between py-2 px-4">
+                    <span className="text-gray-500 dark:text-gray-400">Volume</span>
+                    <span className="text-gray-900 dark:text-gray-100">
+                      {product.specifications.volume} {product.specifications.volumeUnit ?? ''}
+                    </span>
+                  </div>
+                )}
+                {product.specifications.viscosity && (
+                  <div className="flex justify-between py-2 px-4">
+                    <span className="text-gray-500 dark:text-gray-400">Viscosity</span>
+                    <span className="text-gray-900 dark:text-gray-100">{product.specifications.viscosity}</span>
+                  </div>
+                )}
                 {product.specifications.weight && (
                   <div className="flex justify-between py-2 px-4">
                     <span className="text-gray-500 dark:text-gray-400">Weight</span>
-                    <span className="text-gray-900 dark:text-gray-100">{product.specifications.weight} kg</span>
+                    <span className="text-gray-900 dark:text-gray-100">
+                      {product.specifications.weight} {product.specifications.weightUnit ?? 'kg'}
+                    </span>
                   </div>
                 )}
-                {product.specifications.dimensions && (
+                {/* Only when a dimension is set: imported products carry an
+                    empty `dimensions: {}`, which used to render "- × - × - cm". */}
+                {product.specifications.dimensions &&
+                  Object.values(product.specifications.dimensions).some((v) => v !== undefined && v !== null) && (
                   <div className="flex justify-between py-2 px-4">
                     <span className="text-gray-500 dark:text-gray-400">Dimensions</span>
                     <span className="text-gray-900 dark:text-gray-100">
                       {product.specifications.dimensions.length ?? '-'} ×{' '}
                       {product.specifications.dimensions.width ?? '-'} ×{' '}
-                      {product.specifications.dimensions.height ?? '-'} cm
+                      {product.specifications.dimensions.height ?? '-'} {product.specifications.dimensionsUnit ?? 'cm'}
                     </span>
                   </div>
                 )}

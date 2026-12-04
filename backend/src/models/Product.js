@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { highestSuffix, nextIdentifier } from '../utils/sequence.js';
+import { SPEC_UNITS } from '../config/constants.js';
 // Imported for its side effect of registering the model, not for a binding.
 // `motorcycleModels` below declares `ref: 'MotorcycleModel'`, and Mongoose
 // resolves that name at populate time against the global model registry — so
@@ -8,6 +9,10 @@ import { highestSuffix, nextIdentifier } from '../utils/sequence.js';
 // Product is enough, which is what the leaner routers (stock, sales) rely on.
 // Safe in this direction only: MotorcycleModel does not import Product.
 import './MotorcycleModel.js';
+
+// The edit form sends '' for a cleared field so the clear reaches the server;
+// for a unit that means "no unit", which the enum would otherwise reject.
+const noUnitIfBlank = (value) => (value === '' || value === null ? undefined : value);
 
 const productSchema = new mongoose.Schema(
   {
@@ -79,13 +84,26 @@ const productSchema = new mongoose.Schema(
         default: false
       }
     }],
+    // Measurements carry their own unit. A missing unit means the default the
+    // UI always assumed (kg, cm), so products saved before units existed read
+    // the same as before.
     specifications: {
-      weight: Number,
+      weight: { type: Number, min: [0, 'Weight cannot be negative'] },
+      weightUnit: { type: String, enum: SPEC_UNITS.WEIGHT, set: noUnitIfBlank },
+      // Liquids: oils, fluids, coolants, sprays (800 ml, 1 L, 1 qt).
+      volume: { type: Number, min: [0, 'Volume cannot be negative'] },
+      volumeUnit: { type: String, enum: SPEC_UNITS.VOLUME, set: noUnitIfBlank },
       dimensions: {
         length: Number,
         width: Number,
         height: Number
       },
+      dimensionsUnit: { type: String, enum: SPEC_UNITS.DIMENSIONS, set: noUnitIfBlank },
+      // Free text because sizes come in many notations: tire "110/70-17",
+      // bearing "6200", chain "428H-110L", sprocket "14T".
+      size: { type: String, trim: true, maxlength: [50, 'Size cannot exceed 50 characters'] },
+      // Oil grade, e.g. "10W-40" or "SAE 40".
+      viscosity: { type: String, trim: true, maxlength: [30, 'Viscosity cannot exceed 30 characters'] },
       color: String,
       material: String,
       warranty: String,

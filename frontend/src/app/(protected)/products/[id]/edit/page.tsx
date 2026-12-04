@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProduct, useUpdateProduct } from '@/hooks/useProducts';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { Input } from '@/components/ui/Input';
+import { SpecUnitSelect } from '@/components/products/SpecUnitSelect';
 import { Combobox, type ComboboxOption } from '@/components/ui/Combobox';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
@@ -18,7 +19,7 @@ import { CollapsibleSection } from '@/components/ui';
 import { ProductImageEditor } from '@/components/products';
 import { MotorcycleModelPicker } from '@/components/motorcycle-models';
 import { BarcodeScanner } from '@/components/scanner/BarcodeScanner';
-import { updateProductSchema, type UpdateProductFormData } from '@/utils/validators/product';
+import { updateProductSchema, type UpdateProductFormData, SPEC_UNITS } from '@/utils/validators/product';
 import { calculateProfitMargin } from '@/types/product';
 import {
   isPopulatedMotorcycleModel,
@@ -84,7 +85,13 @@ export default function EditProductPage() {
       tags: [],
       specifications: {
         weight: undefined,
+        weightUnit: '',
+        volume: undefined,
+        volumeUnit: '',
         dimensions: { length: undefined, width: undefined, height: undefined },
+        dimensionsUnit: '',
+        size: '',
+        viscosity: '',
         color: '',
         material: '',
         warranty: '',
@@ -113,7 +120,10 @@ export default function EditProductPage() {
   const filledSpecCount = useMemo(() => {
     if (!specifications) return 0;
     const { dimensions, ...rest } = specifications;
-    const scalars = Object.values(rest).filter((v) => v !== undefined && v !== '' && v !== null).length;
+    // Units are not counted: a unit on its own is not a filled specification.
+    const scalars = Object.entries(rest).filter(
+      ([key, v]) => !key.endsWith('Unit') && v !== undefined && v !== '' && v !== null
+    ).length;
     const dims = Object.values(dimensions ?? {}).filter((v) => v !== undefined && v !== null).length;
     return scalars + dims;
   }, [specifications]);
@@ -165,6 +175,12 @@ export default function EditProductPage() {
         tags: product.tags ?? [],
         specifications: {
           weight: product.specifications?.weight,
+          weightUnit: product.specifications?.weightUnit ?? '',
+          volume: product.specifications?.volume,
+          volumeUnit: product.specifications?.volumeUnit ?? '',
+          dimensionsUnit: product.specifications?.dimensionsUnit ?? '',
+          size: product.specifications?.size ?? '',
+          viscosity: product.specifications?.viscosity ?? '',
           dimensions: product.specifications?.dimensions ?? { length: undefined, width: undefined, height: undefined },
           color: product.specifications?.color ?? '',
           material: product.specifications?.material ?? '',
@@ -655,20 +671,69 @@ export default function EditProductPage() {
           error={!!errors.specifications}
         >
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <Controller
-              name="specifications.weight"
-              control={control}
-              render={({ field }) => (
-                <Input
-                  type="number"
-                  label="Weight (kg)"
-                  placeholder="0.0"
-                  step="0.01"
-                  min="0"
-                  value={field.value ?? ''}
-                  onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Controller
+                  name="specifications.weight"
+                  control={control}
+                  render={({ field }) => (
+                    <Input
+                      type="number"
+                      label="Weight"
+                      placeholder="0.0"
+                      step="0.01"
+                      min="0"
+                      value={field.value ?? ''}
+                      onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                    />
+                  )}
                 />
-              )}
+              </div>
+              <SpecUnitSelect
+                label="Weight unit"
+                units={SPEC_UNITS.weight.slice(1)}
+                emptyLabel={SPEC_UNITS.weight[0]}
+                registration={register('specifications.weightUnit')}
+              />
+            </div>
+
+            <div className="flex items-end gap-2">
+              <div className="flex-1">
+                <Controller
+                  name="specifications.volume"
+                  control={control}
+                  render={({ field }) => (
+                    <Input
+                      type="number"
+                      label="Volume"
+                      placeholder="e.g., 800"
+                      step="0.01"
+                      min="0"
+                      value={field.value ?? ''}
+                      onChange={(e) => field.onChange(e.target.value ? Number(e.target.value) : undefined)}
+                    />
+                  )}
+                />
+              </div>
+              <SpecUnitSelect
+                label="Volume unit"
+                units={SPEC_UNITS.volume}
+                emptyLabel="Unit"
+                registration={register('specifications.volumeUnit')}
+                error={errors.specifications?.volumeUnit?.message}
+              />
+            </div>
+
+            <Input
+              label="Size"
+              placeholder="e.g., 110/70-17, 6200, 14T"
+              {...register('specifications.size')}
+            />
+
+            <Input
+              label="Viscosity"
+              placeholder="e.g., 10W-40"
+              {...register('specifications.viscosity')}
             />
 
             <Input
@@ -697,9 +762,15 @@ export default function EditProductPage() {
           </div>
 
           <div className="mt-4">
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Dimensions (cm)
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Dimensions</span>
+              <SpecUnitSelect
+                label="Dimensions unit"
+                units={SPEC_UNITS.dimensions.slice(1)}
+                emptyLabel={SPEC_UNITS.dimensions[0]}
+                registration={register('specifications.dimensionsUnit')}
+              />
+            </div>
             <div className="grid grid-cols-3 gap-4">
               <Controller
                 name="specifications.dimensions.length"

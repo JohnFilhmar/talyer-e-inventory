@@ -23,6 +23,20 @@ const skuRegex = /^[A-Z0-9-]+$/;
 const barcodeRegex = /^[A-Za-z0-9._\/+-]+$/;
 
 /**
+ * Units a specification measurement may use, mirroring `SPEC_UNITS` in
+ * backend/src/config/constants.js. The first entry is what an unset unit means.
+ */
+export const SPEC_UNITS = {
+  volume: ['ml', 'L', 'fl oz', 'qt', 'gal'],
+  weight: ['kg', 'g'],
+  dimensions: ['cm', 'mm', 'in'],
+} as const;
+
+// '' is the form's "not chosen"; the submit handler drops it before sending.
+const unitField = <T extends readonly [string, ...string[]]>(units: T) =>
+  z.enum(units).optional().or(z.literal(''));
+
+/**
  * Product specifications schema
  */
 export const productSpecificationsSchema = z.object({
@@ -30,11 +44,28 @@ export const productSpecificationsSchema = z.object({
     .number()
     .positive('Weight must be positive')
     .optional(),
+  weightUnit: unitField(SPEC_UNITS.weight),
+  volume: z
+    .number()
+    .positive('Volume must be positive')
+    .optional(),
+  volumeUnit: unitField(SPEC_UNITS.volume),
   dimensions: z.object({
     length: z.number().positive('Length must be positive').optional(),
     width: z.number().positive('Width must be positive').optional(),
     height: z.number().positive('Height must be positive').optional(),
   }).optional(),
+  dimensionsUnit: unitField(SPEC_UNITS.dimensions),
+  size: z
+    .string()
+    .max(50, 'Size must not exceed 50 characters')
+    .optional()
+    .or(z.literal('')),
+  viscosity: z
+    .string()
+    .max(30, 'Viscosity must not exceed 30 characters')
+    .optional()
+    .or(z.literal('')),
   color: z
     .string()
     .max(50, 'Color must not exceed 50 characters')
@@ -55,7 +86,12 @@ export const productSpecificationsSchema = z.object({
     .max(100, 'Origin must not exceed 100 characters')
     .optional()
     .or(z.literal('')),
-});
+}).refine(
+  // Weight and dimensions have a unit an unset value has always meant; volume
+  // has none, and "1" on its own could be a litre or a millilitre.
+  (specs) => specs.volume === undefined || !!specs.volumeUnit,
+  { message: 'Choose a unit for the volume', path: ['volumeUnit'] }
+);
 
 /**
  * Base product fields shared between create and update

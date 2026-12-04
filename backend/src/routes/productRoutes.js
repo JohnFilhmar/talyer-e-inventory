@@ -25,7 +25,7 @@ import {
   paginationRules,
 } from '../utils/queryRules.js';
 import { uploadSingleImage, processImage, handleUploadError } from '../middleware/imageUpload.js';
-import { USER_ROLES } from '../config/constants.js';
+import { USER_ROLES, SPEC_UNITS } from '../config/constants.js';
 
 // Barcodes are alphanumeric, not digits-only: EAN-13 and UPC-A are numeric, but
 // Code 39 and Code 128 — which the scanner reads and which manufacturers print
@@ -37,6 +37,35 @@ import { USER_ROLES } from '../config/constants.js';
 // Enforced here as well as in the frontend schema: the client can be bypassed,
 // and the model itself carries no charset rule.
 const BARCODE_PATTERN = /^[A-Za-z0-9._\/+-]+$/;
+
+// Specification measurements and units, shared by create and update. The model
+// enforces the same enums, but a schema error reaches a client as a 400 only
+// through errorHandler, so the rule that must answer 400 lives here too.
+const specificationRules = [
+  ...['weight', 'volume'].map((field) =>
+    body(`specifications.${field}`)
+      .optional({ values: 'null' })
+      .isFloat({ min: 0 })
+      .withMessage(`Specifications ${field} must be a number of 0 or more`)
+  ),
+  ...[
+    ['weightUnit', SPEC_UNITS.WEIGHT],
+    ['volumeUnit', SPEC_UNITS.VOLUME],
+    ['dimensionsUnit', SPEC_UNITS.DIMENSIONS],
+  ].map(([field, units]) =>
+    body(`specifications.${field}`)
+      .optional({ values: 'falsy' })
+      .isIn(units)
+      .withMessage(`Specifications ${field} must be one of: ${units.join(', ')}`)
+  ),
+  ...[['size', 50], ['viscosity', 30]].map(([field, max]) =>
+    body(`specifications.${field}`)
+      .optional({ values: 'falsy' })
+      .isString()
+      .isLength({ max })
+      .withMessage(`Specifications ${field} cannot exceed ${max} characters`)
+  ),
+];
 
 // Validation chains
 const productIdValidation = [
@@ -135,6 +164,7 @@ const createProductValidation = [
     .optional()
     .isObject()
     .withMessage('Specifications must be an object'),
+  ...specificationRules,
   
   body('tags')
     .optional()
@@ -224,6 +254,7 @@ const updateProductValidation = [
     .optional()
     .isObject()
     .withMessage('Specifications must be an object'),
+  ...specificationRules,
   
   body('tags')
     .optional()
