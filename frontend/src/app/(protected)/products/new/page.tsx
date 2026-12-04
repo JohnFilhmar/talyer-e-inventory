@@ -19,6 +19,7 @@ import { ProductImagePicker } from '@/components/products/ProductImagePicker';
 import { MotorcycleModelPicker } from '@/components/motorcycle-models';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { Input } from '@/components/ui/Input';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { SpecUnitSelect } from '@/components/products/SpecUnitSelect';
 import { Combobox, type ComboboxOption } from '@/components/ui/Combobox';
 import { Button } from '@/components/ui/Button';
@@ -520,7 +521,7 @@ function ProductForm({ mode, productId }: ProductFormProps) {
         {/* Error Alert */}
         {error && !duplicateOf && (
           <Alert variant="error">
-            {error.message}
+            {apiErrorMessage(error)}
           </Alert>
         )}
 

@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 36 suites, 905 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 37 suites, 915 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -751,7 +751,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 36 suites / 905 tests
+cd backend  && npm test        # jest --runInBand, 37 suites / 915 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -791,7 +791,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 36 suites / 905 tests, verified by CI's `backend-test` job:
+`npm test` is green: 37 suites / 915 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test
