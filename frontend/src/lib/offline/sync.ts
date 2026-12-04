@@ -13,6 +13,7 @@
 import type { AxiosError } from 'axios';
 import type { QueryClient } from '@tanstack/react-query';
 import { isNetworkError } from '@/lib/apiClient';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { salesService } from '@/lib/services/salesService';
 import { serviceService } from '@/lib/services/serviceService';
 import { salesKeys } from '@/hooks/useSales';
@@ -24,7 +25,6 @@ import {
   OUTBOX_MAX_ATTEMPTS,
   type OutboxEntry,
 } from './outbox';
-import type { ApiResponse } from '@/types/api';
 
 /**
  * Failure classification used by `replayOutbox`. This is the crux of the
@@ -59,15 +59,7 @@ type ReplayOutcome = 'synced' | 'network-stop' | 'rejected' | 'transient-stop';
 let isReplaying = false;
 
 function extractErrorMessage(error: unknown): string {
-  const axiosError = error as AxiosError<ApiResponse> | undefined;
-  const serverMessage = axiosError?.response?.data?.message;
-  if (typeof serverMessage === 'string' && serverMessage.trim().length > 0) {
-    return serverMessage;
-  }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return 'Replay failed for an unknown reason';
+  return apiErrorMessage(error, 'Replay failed for an unknown reason');
 }
 
 function getHttpStatus(error: unknown): number | undefined {

@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProduct, useUpdateProduct } from '@/hooks/useProducts';
 import { useActiveCategories } from '@/hooks/useCategories';
 import { Input } from '@/components/ui/Input';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { SpecUnitSelect } from '@/components/products/SpecUnitSelect';
 import { Combobox, type ComboboxOption } from '@/components/ui/Combobox';
 import { Button } from '@/components/ui/Button';
@@ -347,7 +348,7 @@ export default function EditProductPage() {
         {/* Error Alert */}
         {updateMutation.error && (
           <Alert variant="error">
-            {updateMutation.error.message}
+            {apiErrorMessage(updateMutation.error)}
           </Alert>
         )}
 
