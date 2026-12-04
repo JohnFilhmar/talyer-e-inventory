@@ -142,8 +142,11 @@ const createProductValidation = [
     .trim()
     .custom((value) => value === '' || BARCODE_PATTERN.test(value))
     .withMessage('Barcode may contain only letters, numbers and - . _ / +')
-    .custom((value) => value === '' || (value.length >= 8 && value.length <= 20))
-    .withMessage('Barcode must be between 8 and 20 characters'),
+    // No minimum: shop-printed Code 39 / Code 128 labels can be shorter than
+    // the 8 digits of an EAN-8, and the form never enforced one, so a short
+    // alphanumeric label passed the form and was refused here with a bare 400.
+    .custom((value) => value === '' || value.length <= 20)
+    .withMessage('Barcode cannot exceed 20 characters'),
   
   body('images')
     .optional()
@@ -242,8 +245,11 @@ const updateProductValidation = [
     .trim()
     .custom((value) => value === '' || BARCODE_PATTERN.test(value))
     .withMessage('Barcode may contain only letters, numbers and - . _ / +')
-    .custom((value) => value === '' || (value.length >= 8 && value.length <= 20))
-    .withMessage('Barcode must be between 8 and 20 characters'),
+    // No minimum: shop-printed Code 39 / Code 128 labels can be shorter than
+    // the 8 digits of an EAN-8, and the form never enforced one, so a short
+    // alphanumeric label passed the form and was refused here with a bare 400.
+    .custom((value) => value === '' || value.length <= 20)
+    .withMessage('Barcode cannot exceed 20 characters'),
   
   body('images')
     .optional()

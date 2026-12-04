@@ -1227,14 +1227,15 @@ describe('Product API Tests', () => {
       expect(barcodeErrors(res)).toMatch(/letters, numbers/i);
     });
 
-    it('still enforces the length bounds', async () => {
+    // No minimum since shop labels shorter than an EAN-8 were refused with a
+    // bare 400 the form never warned about; the 20-character maximum stays.
+    it('accepts short codes and still enforces the maximum length', async () => {
       const short = await create('ABC123');
-      expect(short.status).toBe(400);
-      expect(barcodeErrors(short)).toMatch(/between 8 and 20/i);
+      expect(short.status).toBe(201);
 
       const long = await create('123456789012345678901');
       expect(long.status).toBe(400);
-      expect(barcodeErrors(long)).toMatch(/between 8 and 20/i);
+      expect(barcodeErrors(long)).toMatch(/cannot exceed 20/i);
     });
 
     it('still allows a barcode to be cleared', async () => {
