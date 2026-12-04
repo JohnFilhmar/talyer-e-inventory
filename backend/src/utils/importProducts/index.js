@@ -85,7 +85,7 @@ export const importProducts = async ({ records, test, log }) => {
 
 /**
  * Confirm the connected database is the application's, on a replica set, with
- * the unique indexes the import's duplicate checks rely on.
+ * the unique SKU and barcode indexes the import's duplicate checks rely on.
  *
  * The CLI connects with `autoIndex: false`, so it never builds indexes on the
  * target: an index build racing the import transaction aborts it, and schema
@@ -95,7 +95,7 @@ export const importProducts = async ({ records, test, log }) => {
  * @param database - The database name the target URI named.
  * @throws {Error} When the server is not a replica set member (transactions
  *   would be rejected), the products/categories collections are missing, or
- *   products lacks its unique `sku` or `barcode_unique` index.
+ *   products lacks a unique index on `sku` or on `barcode`.
  */
 export const checkTarget = async (connection, database) => {
   const hello = await connection.db.admin().command({ hello: 1 });
@@ -105,10 +105,12 @@ export const checkTarget = async (connection, database) => {
     if (!names.includes(required)) throw new Error(`Database "${database}" has no ${required} collection; wrong target?`);
   }
   const indexes = await connection.db.collection('products').indexes();
+  // Any unique index on each key: they cover active products only since
+  // `migrate:product-indexes`, and all products before it.
   const hasSku = indexes.some((index) => index.unique && index.key.sku === 1);
-  const hasBarcode = indexes.some((index) => index.unique && index.name === 'barcode_unique');
+  const hasBarcode = indexes.some((index) => index.unique && index.key.barcode === 1);
   if (!hasSku || !hasBarcode) {
-    throw new Error('products is missing its unique sku or barcode_unique index; start the backend once to build them');
+    throw new Error('products is missing its unique sku or barcode index; start the backend once to build them');
   }
 };
 

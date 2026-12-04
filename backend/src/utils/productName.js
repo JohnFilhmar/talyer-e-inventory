@@ -19,19 +19,21 @@ export const productNameKey = (name) =>
     .trim();
 
 /**
- * Find an existing product whose name has the same key as `name`.
+ * Find an active product whose name has the same key as `name`.
  *
- * Archived products count too: restoring one beside its re-created twin would
- * bring back the same confusion.
+ * Archived products never count: they are out of the catalog, and restoring one
+ * is checked against the active products at that point instead.
  *
  * @param name - The name about to be saved.
+ * @param excludeId - The product being saved, so it does not match itself.
  * @returns `{ _id, sku, name }` of the first match, or null when the key is empty or unused.
  */
-export const findSameNamedProduct = async (name) => {
+export const findSameNamedProduct = async (name, excludeId) => {
   const key = productNameKey(name);
   if (!key) return null;
-  // ponytail: scans every product name (about 1,400 today). Store the key in an
-  // indexed field if the catalog grows into the tens of thousands.
-  const products = await Product.find({}).select('sku name').lean();
+  // ponytail: scans every active product name (about 1,400 today). Store the key
+  // in an indexed field if the catalog grows into the tens of thousands.
+  const filter = excludeId ? { isActive: true, _id: { $ne: excludeId } } : { isActive: true };
+  const products = await Product.find(filter).select('sku name').lean();
   return products.find((product) => productNameKey(product.name) === key) ?? null;
 };
