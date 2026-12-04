@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Flashlight, SwitchCamera, X, ZoomIn } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { chooseFormats, createReadConsensus } from '@/lib/scanner/readConsensus';
 
 /**
  * Minimal shape of the native BarcodeDetector API. It is not in lib.dom yet,
@@ -142,6 +143,10 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
   // held in front of the lens decodes ~10 times a second, which would add ten
   // line items for one physical product.
   const lastScanRef = useRef<{ value: string; at: number } | null>(null);
+  // A value must decode the same on several frames before it is reported: one
+  // frame caught mid-zoom once turned EAN-13 4806506820984 into 903940820984,
+  // which passes the UPC-A check digit, and that is what was saved.
+  const consensusRef = useRef(createReadConsensus());
 
   // Auto-zoom bookkeeping lives in refs, not state: it is written from the
   // sampling interval up to ten times a second, and routing that through state
@@ -258,7 +263,12 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
       }
 
       try {
-        detectorRef.current = new window.BarcodeDetector();
+        // Only the symbologies the shop scans: a detector allowed every format
+        // reads stray stripes as ITF or Codabar codes.
+        const supported = await window.BarcodeDetector.getSupportedFormats?.().catch(() => undefined);
+        const formats = chooseFormats(supported);
+        detectorRef.current = new window.BarcodeDetector(formats ? { formats } : undefined);
+        consensusRef.current.reset();
 
         // Asking for a high resolution matters more than it looks: the detector
         // reads the video frame, so a 640x480 stream throws away the pixel
@@ -430,7 +440,9 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           );
         }
 
-        const value = first.rawValue?.trim();
+        const read = first.rawValue?.trim();
+        if (!read) return;
+        const value = consensusRef.current.push(read);
         if (!value) return;
 
         const previous = lastScanRef.current;

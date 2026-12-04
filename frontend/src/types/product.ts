@@ -20,11 +20,26 @@ export interface ProductImage {
  */
 export interface ProductSpecifications {
   weight?: number;
+  /**
+   * Unset means kg. `''` appears only in payloads, where the edit form uses it
+   * to clear a unit; the API stores it as unset and never returns it. The same
+   * holds for `volumeUnit` and `dimensionsUnit`.
+   */
+  weightUnit?: 'kg' | 'g' | '';
+  /** Liquids: oils, fluids, coolants, sprays. */
+  volume?: number;
+  volumeUnit?: 'ml' | 'L' | 'fl oz' | 'qt' | 'gal' | '';
   dimensions?: {
     length?: number;
     width?: number;
     height?: number;
   };
+  /** Unset means cm. */
+  dimensionsUnit?: 'cm' | 'mm' | 'in' | '';
+  /** Tire "110/70-17", bearing "6200", chain "428H-110L", sprocket "14T". */
+  size?: string;
+  /** Oil grade, e.g. "10W-40". */
+  viscosity?: string;
   color?: string;
   material?: string;
   warranty?: string;

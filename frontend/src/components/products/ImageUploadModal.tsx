@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useRef } from 'react';
 import Image from 'next/image';
-import { Upload, X, Image as ImageIcon, AlertCircle, Camera } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, ImagePlus, AlertCircle, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
@@ -166,60 +166,74 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
             </Alert>
           )}
 
+          {/* The file inputs live outside the drop zone. `input.click()`
+              dispatches a click on the input that bubbles like any other, so an
+              input nested in the zone sent "Take photo" on to the zone's own
+              handler, which opened the gallery picker in the same tap. */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ALLOWED_TYPES.join(',')}
+            onChange={handleInputChange}
+            className="hidden"
+          />
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handleInputChange}
+            className="hidden"
+          />
+
           {/* Upload Area */}
           {!selectedFile ? (
-            <div
-              onDrop={handleDrop}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onClick={() => fileInputRef.current?.click()}
-              className={`
-                border-2 border-dashed rounded-lg p-8 text-center cursor-pointer
-                transition-colors duration-200
-                ${isDragOver
-                  ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20'
-                  : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
-                }
-              `}
-            >
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept={ALLOWED_TYPES.join(',')}
-                onChange={handleInputChange}
-                className="hidden"
-              />
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleInputChange}
-                className="hidden"
-              />
-              <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600 dark:text-gray-300 mb-1">
-                <span className="font-medium">Click to upload</span> or drag and drop
-              </p>
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                JPEG, PNG, WebP or GIF — large photos are shrunk automatically
-              </p>
-
-              {/* Photographing the item is the common case on a phone — a
-                  supplier's stock photo rarely matches what is on the shelf.
-                  stopPropagation keeps this click off the drop zone, which
-                  opens the gallery picker instead. */}
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  cameraInputRef.current?.click();
-                }}
-                className="mt-4 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+            <div className="space-y-3">
+              <div
+                onDrop={handleDrop}
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onClick={() => fileInputRef.current?.click()}
+                className={`
+                  border-2 border-dashed rounded-lg p-8 text-center cursor-pointer
+                  transition-colors duration-200
+                  ${isDragOver
+                    ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-900/20'
+                    : 'border-gray-300 dark:border-gray-600 hover:border-gray-400 dark:hover:border-gray-500'
+                  }
+                `}
               >
-                <Camera className="w-4 h-4" />
-                Take photo
-              </button>
+                <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+                <p className="text-gray-600 dark:text-gray-300 mb-1">
+                  <span className="font-medium">Click to upload</span> or drag and drop
+                </p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
+                  JPEG, PNG, WebP or GIF, large photos are shrunk automatically
+                </p>
+              </div>
+
+              {/* Photographing the item is the common case on a phone; a
+                  supplier's stock photo rarely matches what is on the shelf.
+                  Beside the drop zone, not inside it, so no tap reaches two
+                  handlers. */}
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+                >
+                  <ImagePlus className="w-4 h-4" />
+                  Choose photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800"
+                >
+                  <Camera className="w-4 h-4" />
+                  Take photo
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-4">

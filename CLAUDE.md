@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 35 suites, 897 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 36 suites, 905 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -364,6 +364,22 @@ incident read at first as a cross-device sync bug: staff re-created an imported 
 had not found, the stock picker ranked the older twin first, so stock landed there while they
 watched the new twin show 0 and added it again, and the photo was on one twin only. List
 sorts also end on `_id`, since two equal names otherwise swap places between refreshes.
+
+**Specification units.** `specifications` holds `weight`, `volume` and `dimensions`, each with
+its own unit field (`weightUnit`, `volumeUnit`, `dimensionsUnit`, enums in `SPEC_UNITS` in
+[config/constants.js](backend/src/config/constants.js), mirrored in the frontend validators),
+plus free-text `size` (tire, bearing, chain, sprocket) and `viscosity` (oil grade). An unset
+weight or dimensions unit means kg and cm, the units the UI showed before units existed, so
+older products read unchanged; volume has no default and the form requires a unit with it.
+The unit fields carry a setter that stores `''` as unset, because the edit form sends `''` to
+clear a field and the enum would otherwise reject it.
+
+**Barcode scanning reads three frames before it answers.** `BarcodeScanner` reports a value
+only after the same value decodes on three consecutive frames
+([lib/scanner/readConsensus.ts](frontend/src/lib/scanner/readConsensus.ts)), and asks the
+detector for EAN/UPC, Code 128, Code 39 and QR only. A single frame caught mid-zoom once read
+EAN-13 4806506820984 as 903940820984, which passes the UPC-A check digit, so a checksum is no
+defence. Do not drop the consensus to make scanning feel faster.
 
 Deleting a motorcycle model is refused while any product references it, and every mutation
 invalidates `cache:product:*` as well as its own keys — product reads embed populated fitment, so
@@ -735,7 +751,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 35 suites / 897 tests
+cd backend  && npm test        # jest --runInBand, 36 suites / 905 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -775,7 +791,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 35 suites / 897 tests, verified by CI's `backend-test` job:
+`npm test` is green: 36 suites / 905 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test
