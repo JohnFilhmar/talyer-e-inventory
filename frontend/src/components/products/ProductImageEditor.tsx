@@ -209,6 +209,30 @@ export const ProductImageEditor: React.FC<ProductImageEditorProps> = ({
         </Alert>
       )}
 
+      {/* The file inputs live outside every clickable element. `input.click()`
+          dispatches a click on the input that bubbles like any other, so an input
+          nested in the drop zone sent "Take photo" on to the zone's own handler,
+          which opened the gallery picker in the same tap: phones showed the
+          gallery, or both pickers, instead of the camera. */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        onChange={handleFileSelect}
+        className="hidden"
+        disabled={isLoading}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handleFileSelect}
+        className="hidden"
+        disabled={isLoading}
+      />
+
       {/* Upload Area */}
       <div
         className={`
@@ -220,25 +244,6 @@ export const ProductImageEditor: React.FC<ProductImageEditorProps> = ({
         `}
         onClick={() => !isLoading && fileInputRef.current?.click()}
       >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          multiple
-          onChange={handleFileSelect}
-          className="hidden"
-          disabled={isLoading}
-        />
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={handleFileSelect}
-          className="hidden"
-          disabled={isLoading}
-        />
-
         {uploadMutation.isPending ? (
           <div className="flex flex-col items-center gap-2 text-gray-500 dark:text-gray-400">
             <Loader2 className="w-8 h-8 animate-spin text-yellow-500" />
@@ -249,25 +254,33 @@ export const ProductImageEditor: React.FC<ProductImageEditorProps> = ({
             <ImagePlus className="w-8 h-8" />
             <span className="text-sm font-medium">Click to upload images</span>
             <span className="text-xs">JPEG, PNG, or WebP (max 5MB each)</span>
-
-            {/* Shooting a photo straight into the product is the common case on
-                a phone at the counter — a stock photo rarely matches the box on
-                the shelf. stopPropagation keeps this click off the surrounding
-                drop zone, which opens the gallery picker instead. */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (!isLoading) cameraInputRef.current?.click();
-              }}
-              disabled={isLoading}
-              className="mt-2 inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Camera className="w-4 h-4" />
-              Take photo
-            </button>
           </div>
         )}
+      </div>
+
+      {/* Shooting a photo straight into the product is the common case on a
+          phone at the counter; a stock photo rarely matches the box on the
+          shelf. Beside the drop zone, not inside it, so no tap reaches two
+          handlers. */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isLoading}
+          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <ImagePlus className="w-4 h-4" />
+          Choose photos
+        </button>
+        <button
+          type="button"
+          onClick={() => cameraInputRef.current?.click()}
+          disabled={isLoading}
+          className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Camera className="w-4 h-4" />
+          Take photo
+        </button>
       </div>
 
       {/* Images Grid */}
