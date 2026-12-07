@@ -9,6 +9,7 @@ import type {
   ProductListParams,
   ProductSearchParams,
   ProductSearchResult,
+  ProductLookupResult,
 } from '@/types/product';
 
 /**
@@ -59,6 +60,22 @@ export const productService = {
    * Search products (quick search endpoint)
    * @param params - Search query and limit
    */
+  /**
+   * Find the active product a scanned barcode or SKU belongs to, for the
+   * quick-scan panel. Rejects with the API's 404 when nothing active matches.
+   */
+  async lookup(code: string): Promise<ProductLookupResult> {
+    const { data } = await apiClient.get<ApiResponse<ProductLookupResult>>('/products/lookup', {
+      params: { code },
+    });
+
+    if (!data.success || !data.data) {
+      throw new Error(data.message ?? 'Product not found');
+    }
+
+    return data.data;
+  },
+
   async search(params: ProductSearchParams): Promise<ProductSearchResult[]> {
     const { data } = await apiClient.get<ApiResponse<ProductSearchResult[]>>(
       '/products/search',

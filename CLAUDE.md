@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 39 suites, 927 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 40 suites, 932 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -365,6 +365,16 @@ incident read at first as a cross-device sync bug: staff re-created an imported 
 had not found, the stock picker ranked the older twin first, so stock landed there while they
 watched the new twin show 0 and added it again, and the photo was on one twin only. List
 sorts also end on `_id`, since two equal names otherwise swap places between refreshes.
+
+**Quick scan.** The products page's Scan button opens `QuickScanModal`: the camera scanner beside
+the last product it found, plus the last few scans. It reads `GET /products/lookup?code=`
+([productLookupController.js](backend/src/controllers/productLookupController.js)), which
+matches one active product by exact barcode, then exact SKU, and builds its response field by
+field per role: admins get `costPrice`, `profitMargin` and every branch's stock (with branch
+cost); salespersons and mechanics get the selling price and their own branch's stock only, and
+no cost field anywhere in the body. Keep that shaping server-side; the card only renders what
+it is sent. Note the older staff product reads (`GET /products`, `/products/:id`) and
+`GET /stock/product/:id` still return cost to every staff role.
 
 **Identity is unique among active products only.** SKU, barcode and name may repeat an
 archived product's; an archived product never blocks a create or an edit. The partial unique
@@ -768,7 +778,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 39 suites / 927 tests
+cd backend  && npm test        # jest --runInBand, 40 suites / 932 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -808,7 +818,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 39 suites / 927 tests, verified by CI's `backend-test` job:
+`npm test` is green: 40 suites / 932 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test

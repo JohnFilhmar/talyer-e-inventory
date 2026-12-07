@@ -10,6 +10,7 @@ import { calculateProfitMargin, isPopulatedCategory } from '@/types/product';
 import type { Product } from '@/types/product';
 import { MotorcycleModelBadges } from '@/components/motorcycle-models';
 import { resolveImageUrl } from '@/lib/images/resolveImageUrl';
+import { formatPrice } from '@/utils/formatPrice';
 
 interface ProductCardProps {
   product: Product;
@@ -20,16 +21,6 @@ interface ProductCardProps {
   /** Id currently being restored, so the card can show progress. */
   restoringId?: string | null;
   isAdmin?: boolean;
-}
-
-/**
- * Format price in Philippine Peso
- */
-function formatPrice(amount: number): string {
-  return new Intl.NumberFormat('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-  }).format(amount);
 }
 
 /**
