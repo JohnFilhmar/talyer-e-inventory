@@ -25,6 +25,11 @@ interface AddStockModalProps {
   onSubmit: (data: CreateStockFormData) => Promise<void>;
   isLoading?: boolean;
   error?: Error | null;
+  /**
+   * Show the cost field and the cost-based summary. Admins only: the API
+   * refuses a cost price from anyone else.
+   */
+  canSetCost?: boolean;
 }
 
 /**
@@ -59,6 +64,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
   onSubmit,
   isLoading = false,
   error,
+  canSetCost = false,
 }) => {
   // Product search state
   const [productSearch, setProductSearch] = useState('');
@@ -454,8 +460,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
             </div>
           </div>
 
-          {/* Pricing */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Pricing. Cost is for admins only; anyone else's new stock row
+              takes the product's cost on the server. */}
+          <div className={`grid grid-cols-1 gap-4 ${canSetCost ? 'md:grid-cols-2' : ''}`}>
+            {canSetCost && (
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Cost Price (₱) <span className="text-red-500">*</span>
@@ -471,6 +479,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
                 <p className="mt-1 text-sm text-red-500">{errors.costPrice.message}</p>
               )}
             </div>
+            )}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Selling Price (₱) <span className="text-red-500">*</span>
@@ -534,8 +543,8 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
             </select>
           </div>
 
-          {/* Summary */}
-          {selectedProduct && (
+          {/* Summary: cost-based, so admins only */}
+          {selectedProduct && canSetCost && (
             <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-4 space-y-2">
               <h4 className="font-medium text-gray-900 dark:text-gray-100">Summary</h4>
               <div className="flex justify-between text-sm">

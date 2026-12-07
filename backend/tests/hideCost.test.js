@@ -92,3 +92,34 @@ describe('cost is hidden from everyone but admins', () => {
     expect((await get(salesperson.token, path)).body.data.map((p) => p.name)).toEqual(['Zeta Oil', 'Alpha Oil']);
   });
 });
+
+describe('restock cost is admin-only to set', () => {
+  const restock = (token, body) =>
+    request(app).post('/api/stock/restock').set('Authorization', `Bearer ${token}`).send(body);
+
+  it('refuses a cost price from a salesperson and changes nothing', async () => {
+    const { token } = await createTestSalesperson(branch._id);
+    const res = await restock(token, { product: String(dear._id), branch: String(branch._id), quantity: 5, costPrice: 1 });
+
+    expect(res.status).toBe(403);
+    expect(res.body.message).toBe('Only admins can set a cost price');
+    expect(await Stock.countDocuments({ product: dear._id })).toBe(0);
+  });
+
+  it('lets a salesperson restock without one, the new row taking the product cost', async () => {
+    const { token } = await createTestSalesperson(branch._id);
+    const res = await restock(token, { product: String(dear._id), branch: String(branch._id), quantity: 5, sellingPrice: 300 });
+
+    expect(res.status).toBe(201);
+    expect(JSON.stringify(res.body)).not.toMatch(COST);
+    expect((await Stock.findOne({ product: dear._id }).lean()).costPrice).toBe(250);
+  });
+
+  it('still lets an admin set the cost', async () => {
+    const { token } = await createTestAdmin();
+    const res = await restock(token, { product: String(cheap._id), branch: String(branch._id), quantity: 1, costPrice: 120 });
+
+    expect(res.status).toBe(201);
+    expect((await Stock.findOne({ product: cheap._id }).lean()).costPrice).toBe(120);
+  });
+});

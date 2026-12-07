@@ -153,7 +153,8 @@ export interface RestockPayload {
   product: string;
   branch: string;
   quantity: number;
-  costPrice: number;
+  /** Admins only: the API answers 403 when anyone else sends it. */
+  costPrice?: number;
   sellingPrice: number;
   reorderPoint?: number;
   reorderQuantity?: number;

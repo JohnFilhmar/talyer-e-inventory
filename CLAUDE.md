@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 41 suites, 940 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 41 suites, 943 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -384,7 +384,11 @@ the per-route `protect`, and cached reads are stored whole and stripped per call
 replace it with per-controller field lists: those missed the populated and virtual paths. A
 non-admin's `sortBy=costPrice` falls back to the default order, since ranking by cost reveals
 it. The frontend types mark `costPrice` optional and render cost and margin only when present.
-A router added later that returns product or stock data needs the same `router.use`.
+A router added later that returns product or stock data needs the same `router.use`. Setting
+cost is admin-only as well: `POST /stock/restock` answers 403 when a non-admin sends `costPrice`
+(checked before any read or write, since a 4xx inside the transaction rolls back), a non-admin's
+new stock row takes the product's cost, and the Add Stock form hides the cost field and its
+cost-based summary unless `canSetCost`.
 
 **Identity is unique among active products only.** SKU, barcode and name may repeat an
 archived product's; an archived product never blocks a create or an edit. The partial unique
@@ -789,7 +793,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 41 suites / 940 tests
+cd backend  && npm test        # jest --runInBand, 41 suites / 943 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -829,7 +833,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 41 suites / 940 tests, verified by CI's `backend-test` job:
+`npm test` is green: 41 suites / 943 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test
