@@ -256,6 +256,6 @@ describe('checkTarget', () => {
     const bare = mongoose.connection.useDb('no-indexes');
     await bare.db.createCollection('products');
     await bare.db.createCollection('categories');
-    await expect(checkTarget(bare, 'no-indexes')).rejects.toThrow('barcode_unique');
+    await expect(checkTarget(bare, 'no-indexes')).rejects.toThrow('unique sku or barcode index');
   });
 });

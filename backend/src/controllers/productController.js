@@ -11,6 +11,7 @@ import { pickFields } from '../utils/pickFields.js';
 import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
 import { rankedProductIds } from '../utils/productRelevance.js';
 import { findSameNamedProduct } from '../utils/productName.js';
+import { conflictMessage, findActiveConflicts } from '../utils/productConflicts.js';
 import { CACHE_TTL, PAGINATION } from '../config/constants.js';
 
 /**
@@ -95,7 +96,8 @@ const validateMotorcycleModels = async (ids) => {
  * "Barcode already exists" leaves an admin hunting through the catalog for it.
  *
  * A blank barcode is not a conflict — barcode is optional, and blanks are
- * normalised to absent so they never collide with each other.
+ * normalised to absent so they never collide with each other. Only active
+ * products count: an archived product's barcode is free for reuse.
  *
  * @param {string|null|undefined} barcode
  * @param {string} [excludeId] Product to ignore, so an edit does not conflict with itself.
@@ -107,7 +109,7 @@ const findBarcodeConflict = async (barcode, excludeId) => {
   const trimmed = String(barcode).trim();
   if (trimmed === '') return null;
 
-  const query = { barcode: trimmed };
+  const query = { barcode: trimmed, isActive: true };
   if (excludeId) query._id = { $ne: excludeId };
 
   return Product.findOne(query).select('sku name').lean();
@@ -376,6 +378,15 @@ export const createProduct = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, 400, barcodeConflictMessage(barcodeConflict));
   }
 
+  // A hand-typed SKU may only repeat an archived product's. Checked here so the
+  // message names the active holder; the partial unique index is the guarantee.
+  if (sku) {
+    const skuConflicts = await findActiveConflicts({ sku });
+    if (skuConflicts.length) {
+      return ApiResponse.error(res, 400, conflictMessage(skuConflicts, 'create this product'), skuConflicts);
+    }
+  }
+
   try {
     // Create product
     const product = await Product.create({
@@ -450,11 +461,37 @@ export const updateProduct = asyncHandler(async (req, res) => {
     req.body.motorcycleModels = fitment.ids ?? [];
   }
 
-  // Excluding this product is what makes a no-op save work — re-submitting the
-  // edit form without touching the barcode must not conflict with itself.
-  const barcodeConflict = await findBarcodeConflict(req.body.barcode, id);
-  if (barcodeConflict) {
-    return ApiResponse.error(res, 400, barcodeConflictMessage(barcodeConflict));
+  // Identity only has to be unique among active products, so what is checked
+  // depends on the state the product ends up in.
+  const willBeActive = 'isActive' in req.body ? req.body.isActive === true || req.body.isActive === 'true' : product.isActive;
+
+  if (willBeActive && !product.isActive) {
+    // Setting an archived product back to active is a restore: refuse if an
+    // active product already holds its SKU, barcode or name.
+    const conflicts = await findActiveConflicts(
+      {
+        sku: req.body.sku ?? product.sku,
+        barcode: 'barcode' in req.body ? req.body.barcode : product.barcode,
+        name: req.body.name ?? product.name,
+      },
+      id
+    );
+    if (conflicts.length) {
+      return ApiResponse.error(res, 409, conflictMessage(conflicts, 'set this product back to active'), conflicts);
+    }
+  } else if (willBeActive) {
+    // Excluding this product is what makes a no-op save work — re-submitting the
+    // edit form without touching the barcode must not conflict with itself.
+    const barcodeConflict = await findBarcodeConflict(req.body.barcode, id);
+    if (barcodeConflict) {
+      return ApiResponse.error(res, 400, barcodeConflictMessage(barcodeConflict));
+    }
+    if (req.body.sku && String(req.body.sku).trim().toUpperCase() !== product.sku) {
+      const skuConflicts = await findActiveConflicts({ sku: req.body.sku }, id);
+      if (skuConflicts.length) {
+        return ApiResponse.error(res, 400, conflictMessage(skuConflicts, 'save this product'), skuConflicts);
+      }
+    }
   }
 
   try {
@@ -548,6 +585,18 @@ export const restoreProduct = asyncHandler(async (req, res) => {
 
   if (!product) {
     return ApiResponse.error(res, 404, 'Product not found');
+  }
+
+  // Archived products may share a SKU, barcode or name with an active one;
+  // bringing this one back may not.
+  if (!product.isActive) {
+    const conflicts = await findActiveConflicts(
+      { sku: product.sku, barcode: product.barcode, name: product.name },
+      product._id
+    );
+    if (conflicts.length) {
+      return ApiResponse.error(res, 409, conflictMessage(conflicts, 'restore this product'), conflicts);
+    }
   }
 
   product.isActive = true;

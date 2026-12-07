@@ -66,11 +66,18 @@ describe('POST /api/products duplicate names', () => {
     expect(await Product.countDocuments()).toBe(1);
   });
 
-  it('matches separator variants and archived products', async () => {
-    await Product.create({ name: 'Journey TL 70|80x14', category: category._id, costPrice: 1, sellingPrice: 2, isActive: false });
+  it('matches separator variants', async () => {
+    await Product.create({ name: 'Journey TL 70|80x14', category: category._id, costPrice: 1, sellingPrice: 2 });
     const res = await post({ name: 'Journey TL 70/80-14' });
 
     expect(res.status).toBe(409);
+  });
+
+  it('ignores archived products', async () => {
+    await Product.create({ name: 'Journey TL 70|80x14', category: category._id, costPrice: 1, sellingPrice: 2, isActive: false });
+    const res = await post({ name: 'Journey TL 70/80-14' });
+
+    expect(res.status).toBe(201);
   });
 
   it('creates the twin when the caller confirms it is intended', async () => {

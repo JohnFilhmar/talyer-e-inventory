@@ -18,7 +18,7 @@ const productSchema = new mongoose.Schema(
   {
     sku: {
       type: String,
-      unique: true,
+      // Unique among active products only; see the partial index below.
       uppercase: true,
       trim: true,
       match: [/^[A-Z0-9-]+$/, 'SKU must be uppercase alphanumeric with hyphens only']
@@ -130,7 +130,21 @@ const productSchema = new mongoose.Schema(
 );
 
 // Indexes
-// Note: sku already has unique: true, which auto-creates its index.
+//
+// Identity is unique among ACTIVE products only. An archived product keeps its
+// SKU and barcode for history, and a new active product may reuse them; what
+// stops two live products clashing is these partial indexes, and restoring an
+// archived product checks for an active clash first (utils/productConflicts.js).
+// The previous all-products indexes (`sku_1`, `barcode_unique`) are replaced by
+// `npm run migrate:product-indexes`.
+productSchema.index(
+  { sku: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { isActive: true },
+    name: 'sku_active_unique'
+  }
+);
 
 // A barcode identifies one physical product, so it must be unique — scanning it
 // at the counter has to resolve to exactly one item. But barcode is optional,
@@ -146,8 +160,8 @@ productSchema.index(
   { barcode: 1 },
   {
     unique: true,
-    partialFilterExpression: { barcode: { $type: 'string' } },
-    name: 'barcode_unique'
+    partialFilterExpression: { barcode: { $type: 'string' }, isActive: true },
+    name: 'barcode_active_unique'
   }
 );
 

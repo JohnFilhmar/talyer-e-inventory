@@ -11,7 +11,8 @@
     "test:coverage": "cross-env NODE_ENV=test jest --coverage --runInBand",
     "migrate:product-model": "node src/utils/migrateProductModel.js",
     "migrate:counters": "node src/utils/migrateCounters.js",
-    "import:products": "node src/utils/importProducts/index.js"
+    "import:products": "node src/utils/importProducts/index.js",
+    "migrate:product-indexes": "node src/utils/migrateProductIndexes.js"
   },
   "keywords": [],
   "author": "",
