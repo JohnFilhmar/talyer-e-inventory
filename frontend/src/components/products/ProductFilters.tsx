@@ -14,6 +14,8 @@ interface ProductFiltersProps {
   filters: ProductListParams;
   onFilterChange: (filters: ProductListParams) => void;
   onReset?: () => void;
+  /** Offer sorting by cost. Admins only: the API ignores it for everyone else. */
+  allowCostSort?: boolean;
 }
 
 // Local filter state type for UI
@@ -43,6 +45,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   filters,
   onFilterChange,
   onReset,
+  allowCostSort = false,
 }) => {
   const { data: categories, isLoading: categoriesLoading } = useActiveCategories();
   const { data: motorcycleModels, isLoading: motorcycleModelsLoading } =
@@ -349,7 +352,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             <option value="updatedAt">Last Updated</option>
             <option value="name">Name</option>
             <option value="sellingPrice">Price</option>
-            <option value="costPrice">Cost</option>
+            {allowCostSort && <option value="costPrice">Cost</option>}
           </select>
           <select
             className="w-24 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"

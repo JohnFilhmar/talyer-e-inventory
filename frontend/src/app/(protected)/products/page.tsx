@@ -281,6 +281,7 @@ function ProductsPageContent() {
         filters={filters}
         onFilterChange={handleFilterChange}
         onReset={resetFilters}
+        allowCostSort={showAdminActions}
       />
 
       {/* Pagination */}

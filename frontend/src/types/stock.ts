@@ -18,7 +18,8 @@ export interface Stock {
   reservedQuantity: number;
   reorderPoint: number;
   reorderQuantity: number;
-  costPrice: number;
+  /** Admins only: the API strips cost from every response sent to other roles. */
+  costPrice?: number;
   sellingPrice: number;
   supplier?: StockSupplier | string;
   location?: string;
@@ -248,7 +249,8 @@ export interface ProductStockSummary {
     quantity: number;
     reservedQuantity: number;
     available: number;
-    costPrice: number;
+    /** Admins only: the API strips cost from every response sent to other roles. */
+    costPrice?: number;
     sellingPrice: number;
     reorderPoint: number;
     isLowStock: boolean;

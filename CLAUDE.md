@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 40 suites, 932 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 41 suites, 940 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -373,8 +373,18 @@ matches one active product by exact barcode, then exact SKU, and builds its resp
 field per role: admins get `costPrice`, `profitMargin` and every branch's stock (with branch
 cost); salespersons and mechanics get the selling price and their own branch's stock only, and
 no cost field anywhere in the body. Keep that shaping server-side; the card only renders what
-it is sent. Note the older staff product reads (`GET /products`, `/products/:id`) and
-`GET /stock/product/:id` still return cost to every staff role.
+it is sent.
+
+**Cost is admin-only, enforced at the response.** `productRoutes` and `stockRoutes` mount
+`hideCostFromNonAdmins` ([middleware/hideCost.js](backend/src/middleware/hideCost.js)) first,
+which removes `costPrice` and `profitMargin` at any depth from every body sent to a non-admin:
+whole product documents and their virtual, stock rows, and products populated inside stock
+rows. It wraps `res.json` and reads `req.user` when the response is sent, so it works ahead of
+the per-route `protect`, and cached reads are stored whole and stripped per caller. Do not
+replace it with per-controller field lists: those missed the populated and virtual paths. A
+non-admin's `sortBy=costPrice` falls back to the default order, since ranking by cost reveals
+it. The frontend types mark `costPrice` optional and render cost and margin only when present.
+A router added later that returns product or stock data needs the same `router.use`.
 
 **Identity is unique among active products only.** SKU, barcode and name may repeat an
 archived product's; an archived product never blocks a create or an edit. The partial unique
@@ -609,7 +619,8 @@ load-bearing:
 - **Stock labels read available stock** (`quantity - reservedQuantity`), not the model's
   `stockStatus` virtual, which ignores reservations.
 - **The staff product reads are staff-only** (`authorize` admin, salesperson, mechanic). They used
-  to require only `protect`, so any self-registered customer could read cost prices.
+  to require only `protect`, so any self-registered customer could read cost prices. Among staff,
+  cost reaches admins only (see "Cost is admin-only" above).
 - **The whole public site shares one rate-limit bucket**, because every server-rendered request
   reaches the backend from the frontend container's address. Normal traffic stays far below it
   thanks to the 60 second caching on both sides. `TalyerPublicCatalogRateLimited` fires if it is
@@ -778,7 +789,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 40 suites / 932 tests
+cd backend  && npm test        # jest --runInBand, 41 suites / 940 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -818,7 +829,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 40 suites / 932 tests, verified by CI's `backend-test` job:
+`npm test` is green: 41 suites / 940 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test

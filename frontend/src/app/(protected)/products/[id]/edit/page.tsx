@@ -132,7 +132,7 @@ export default function EditProductPage() {
   // Whether the loaded product already holds data in each optional section —
   // used only as `defaultOpen`, below, so an existing value is never hidden
   // behind a collapsed chevron on load.
-  const hasPricing = !!product && (product.costPrice > 0 || product.sellingPrice > 0);
+  const hasPricing = !!product && ((product.costPrice ?? 0) > 0 || product.sellingPrice > 0);
   const hasTags = (product?.tags?.length ?? 0) > 0;
   const hasSpecs = !!product?.specifications && Object.values(product.specifications).some(
     (value) =>
