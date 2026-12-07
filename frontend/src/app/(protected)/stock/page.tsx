@@ -231,7 +231,8 @@ function StockPageContent() {
       product: data.product,
       branch: data.branch,
       quantity: data.quantity,
-      costPrice: data.costPrice,
+      // The API refuses a cost price from anyone but an admin.
+      ...(showAdminActions && { costPrice: data.costPrice }),
       sellingPrice: data.sellingPrice,
       reorderPoint: data.reorderPoint,
       reorderQuantity: data.reorderQuantity,
@@ -239,7 +240,7 @@ function StockPageContent() {
       location: data.location || undefined,
     });
     setShowAddStock(false);
-  }, [addStockMutation]);
+  }, [addStockMutation, showAdminActions]);
 
   const handleRefresh = useCallback(() => {
     stockQuery.refetch();
@@ -382,6 +383,7 @@ function StockPageContent() {
         onSubmit={handleAddStock}
         isLoading={addStockMutation.isPending}
         error={addStockMutation.error}
+        canSetCost={showAdminActions}
       />
 
       <StockHistoryModal

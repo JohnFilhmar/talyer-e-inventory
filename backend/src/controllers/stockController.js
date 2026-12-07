@@ -548,6 +548,13 @@ export const restockProduct = transactional(async (req, res) => {
     location
   } = req.body;
 
+  // Cost is admin-only, to set as well as to see. Refused before anything is
+  // read or written: inside a transaction a 4xx rolls back what came before it.
+  // A non-admin's new stock row still gets the product's cost, below.
+  if (costPrice !== undefined && req.user.role !== USER_ROLES.ADMIN) {
+    return ApiResponse.error(res, 403, 'Only admins can set a cost price');
+  }
+
   const scope = resolveBranchScope(req.user, branch);
   if (!scope.ok) {
     return ApiResponse.error(res, scope.status, scope.message);
