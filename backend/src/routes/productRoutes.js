@@ -14,6 +14,7 @@ import {
   deleteProductImage,
   PRODUCT_SORT_FIELDS
 } from '../controllers/productController.js';
+import { lookupProduct } from '../controllers/productLookupController.js';
 import { protect, authorize } from '../middleware/auth.js';
 import validate from '../middleware/validate.js';
 import {
@@ -352,6 +353,25 @@ const STAFF_ROLES = [USER_ROLES.ADMIN, USER_ROLES.SALESPERSON, USER_ROLES.MECHAN
 
 // Routes
 // Search route must come before /:id to avoid conflicts
+// Quick-scan panel: one exact barcode or SKU match among active products, with
+// cost and other branches' stock left out for everyone but admins (the
+// controller builds the response per role). Declared before '/:id' so
+// "lookup" is never read as a product id.
+router.get(
+  '/lookup',
+  protect,
+  authorize(...STAFF_ROLES),
+  [
+    query('code')
+      .isString()
+      .trim()
+      .isLength({ min: 1, max: 64 })
+      .withMessage('Scan or type a barcode or SKU (at most 64 characters)')
+  ],
+  validate,
+  lookupProduct
+);
+
 router
   .route('/search')
   .get(

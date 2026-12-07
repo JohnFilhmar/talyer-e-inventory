@@ -224,3 +224,46 @@ export function calculateProfitMargin(costPrice: number, sellingPrice: number): 
   if (costPrice === 0) return 0;
   return Math.round(((sellingPrice - costPrice) / costPrice) * 100 * 100) / 100;
 }
+
+/** One branch's stock in a quick-scan lookup. `costPrice` is present for admins only. */
+export interface ProductLookupBranchStock {
+  branchId: string;
+  branchName: string;
+  branchCode: string;
+  quantity: number;
+  reservedQuantity: number;
+  availableQuantity: number;
+  reorderPoint: number;
+  sellingPrice: number;
+  location: string | null;
+  costPrice?: number;
+}
+
+/**
+ * `GET /products/lookup` response: the active product a scanned barcode or SKU
+ * belongs to. The API shapes it per role: `costPrice` and `profitMargin` reach
+ * admins only, and non-admins get their own branch's stock only (`scope: 'branch'`).
+ */
+export interface ProductLookupResult {
+  matchedBy: 'barcode' | 'sku';
+  product: {
+    _id: string;
+    sku: string;
+    name: string;
+    brand: string | null;
+    productModel: string | null;
+    barcode: string | null;
+    category: { name: string; color: string | null } | null;
+    image: string | null;
+    sellingPrice: number;
+    specifications: ProductSpecifications;
+    fits: string[];
+    costPrice?: number;
+    profitMargin?: number;
+  };
+  stock: {
+    scope: 'all' | 'branch';
+    totalAvailable: number;
+    branches: ProductLookupBranchStock[];
+  };
+}

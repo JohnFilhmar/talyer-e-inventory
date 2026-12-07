@@ -10,6 +10,7 @@ import type {
   ProductSearchResult,
   CreateProductPayload,
   UpdateProductPayload,
+  ProductLookupResult,
 } from '@/types/product';
 import type { PaginatedResponse } from '@/types/api';
 
@@ -101,6 +102,19 @@ export function useProductSearch(query: string, limit = 10) {
     enabled: debouncedQuery.length >= 2, // Only search with 2+ characters
     staleTime: 30 * 1000,
     placeholderData: (previousData) => previousData, // Keep previous data while loading
+  });
+}
+
+/**
+ * Look up the active product for a scanned barcode or SKU (quick-scan panel).
+ *
+ * A mutation rather than a query: every scan is a one-off lookup the panel
+ * keeps itself, and caching by code would show a stale stock count when the
+ * same item is scanned again after a sale.
+ */
+export function useProductLookup() {
+  return useMutation<ProductLookupResult, Error, string>({
+    mutationFn: (code) => productService.lookup(code),
   });
 }
 

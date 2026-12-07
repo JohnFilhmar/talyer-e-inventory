@@ -2,7 +2,8 @@
 
 import React, { useState, useCallback, useMemo, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Package, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Plus, Package, ChevronLeft, ChevronRight, ScanLine } from 'lucide-react';
+import { QuickScanModal } from '@/components/products/QuickScanModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useProducts, useDeleteProduct, useRestoreProduct } from '@/hooks/useProducts';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
@@ -147,6 +148,7 @@ function ProductsPageContent() {
   // Delete mutation
   const deleteMutation = useDeleteProduct();
   const restoreMutation = useRestoreProduct();
+  const [scanOpen, setScanOpen] = useState(false);
 
   // Deleting a product only archives it, so there has to be a way back. The
   // archived rows are reachable through the Status filter.
@@ -257,13 +259,22 @@ function ProductsPageContent() {
           </div>
         </div>
 
-        {showAdminActions && (
-          <Button variant="primary" onClick={handleAddProduct}>
-            <Plus className="w-4 h-4 mr-2" />
-            Add Product
+        <div className="flex flex-wrap gap-2">
+          {/* Every staff role may scan; the lookup API decides what each sees. */}
+          <Button variant="secondary" onClick={() => setScanOpen(true)}>
+            <ScanLine className="w-4 h-4 mr-2" />
+            Scan
           </Button>
-        )}
+          {showAdminActions && (
+            <Button variant="primary" onClick={handleAddProduct}>
+              <Plus className="w-4 h-4 mr-2" />
+              Add Product
+            </Button>
+          )}
+        </div>
       </div>
+
+      <QuickScanModal isOpen={scanOpen} onClose={() => setScanOpen(false)} />
 
       {/* Filters */}
       <ProductFilters
