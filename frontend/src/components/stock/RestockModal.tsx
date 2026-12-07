@@ -143,7 +143,9 @@ export const RestockModal: React.FC<RestockModalProps> = ({
             Branch: {branchName} • Current Stock: {stock.quantity}
           </div>
           <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-            Cost: {formatPrice(stock.costPrice)} • Selling: {formatPrice(stock.sellingPrice)}
+            {/* Cost arrives for admins only; the API strips it for everyone else. */}
+            {stock.costPrice !== undefined && <>Cost: {formatPrice(stock.costPrice)} • </>}
+            Selling: {formatPrice(stock.sellingPrice)}
           </div>
         </div>
 

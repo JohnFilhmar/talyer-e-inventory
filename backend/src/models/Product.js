@@ -9,6 +9,10 @@ import { SPEC_UNITS } from '../config/constants.js';
 // Product is enough, which is what the leaner routers (stock, sales) rely on.
 // Safe in this direction only: MotorcycleModel does not import Product.
 import './MotorcycleModel.js';
+// Same reason for `category`'s `ref: 'Category'`: a reader that populates it
+// (the quick-scan lookup, a script) must not depend on some other module
+// having registered Category first. Category does not import Product.
+import './Category.js';
 
 // The edit form sends '' for a cleared field so the clear reaches the server;
 // for a unit that means "no unit", which the enum would otherwise reject.

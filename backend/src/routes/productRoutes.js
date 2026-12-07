@@ -1,5 +1,9 @@
 import express from 'express';
 const router = express.Router();
+import { hideCostFromNonAdmins } from '../middleware/hideCost.js';
+
+// Cost price and margin are for admins only; stripped from every response below.
+router.use(hideCostFromNonAdmins);
 import { body, param, query } from 'express-validator';
 import {
   getProducts,

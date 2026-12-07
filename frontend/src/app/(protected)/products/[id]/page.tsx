@@ -174,7 +174,9 @@ export default function ProductDetailPage() {
     );
   }
 
-  const profitMargin = calculateProfitMargin(product.costPrice, product.sellingPrice);
+  // Undefined for everyone but admins: the API strips cost from their responses.
+  const costPrice = product.costPrice;
+  const profitMargin = costPrice !== undefined ? calculateProfitMargin(costPrice, product.sellingPrice) : 0;
   const categoryName = isPopulatedCategory(product.category)
     ? product.category.name
     : 'Uncategorized';
@@ -274,12 +276,12 @@ export default function ProductDetailPage() {
                 {formatPrice(product.sellingPrice)}
               </span>
             </div>
-            {showAdminActions && (
+            {showAdminActions && costPrice !== undefined && (
               <>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm text-gray-500 dark:text-gray-400">Cost Price</span>
                   <span className="text-lg text-gray-700 dark:text-gray-300">
-                    {formatPrice(product.costPrice)}
+                    {formatPrice(costPrice)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-gray-200 dark:border-gray-700">

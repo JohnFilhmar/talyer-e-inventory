@@ -36,7 +36,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   restoringId = null,
   isAdmin = false,
 }) => {
-  const profitMargin = calculateProfitMargin(product.costPrice, product.sellingPrice);
+  // Cost reaches admins only (the API strips it for everyone else), and a
+  // margin beside the selling price would give it away, so both need it.
+  const costPrice = isAdmin ? product.costPrice : undefined;
+  const profitMargin = costPrice !== undefined ? calculateProfitMargin(costPrice, product.sellingPrice) : null;
   const categoryName = isPopulatedCategory(product.category) 
     ? product.category.name 
     : 'Uncategorized';
@@ -122,16 +125,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
               {formatPrice(product.sellingPrice)}
             </span>
-            <Badge 
-              variant={profitMargin >= 20 ? 'success' : profitMargin >= 10 ? 'warning' : 'error'}
-              size="sm"
-            >
-              {profitMargin.toFixed(1)}% margin
-            </Badge>
+            {profitMargin !== null && (
+              <Badge
+                variant={profitMargin >= 20 ? 'success' : profitMargin >= 10 ? 'warning' : 'error'}
+                size="sm"
+              >
+                {profitMargin.toFixed(1)}% margin
+              </Badge>
+            )}
           </div>
-          {isAdmin && (
+          {costPrice !== undefined && (
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              Cost: {formatPrice(product.costPrice)}
+              Cost: {formatPrice(costPrice)}
             </p>
           )}
         </div>

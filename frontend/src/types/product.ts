@@ -75,7 +75,8 @@ export interface Product {
   productModel?: string;
   /** The motorcycles this part fits. Populated on every product read. */
   motorcycleModels?: Array<ProductMotorcycleModel | string>;
-  costPrice: number;
+  /** Admins only: the API strips cost from every response sent to other roles. */
+  costPrice?: number;
   sellingPrice: number;
   barcode?: string;
   images: ProductImage[];

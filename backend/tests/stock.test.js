@@ -1250,7 +1250,8 @@ describe('Stock API Tests', () => {
       // price and quantity (and therefore its margin) must not leak.
       expect(res.body.data.branches).toHaveLength(1);
       expect(res.body.data.branches[0].branch._id).toBe(own._id.toString());
-      expect(res.body.data.branches[0].costPrice).toBe(100);
+      // Cost is admin-only, even for the salesperson's own branch.
+      expect(res.body.data.branches[0].costPrice).toBeUndefined();
       expect(res.body.data.branches[0].sellingPrice).toBe(150);
 
       // Totals must be recomputed from the filtered set, not the full one,

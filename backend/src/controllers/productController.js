@@ -12,7 +12,7 @@ import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
 import { rankedProductIds } from '../utils/productRelevance.js';
 import { findSameNamedProduct } from '../utils/productName.js';
 import { conflictMessage, findActiveConflicts } from '../utils/productConflicts.js';
-import { CACHE_TTL, PAGINATION } from '../config/constants.js';
+import { CACHE_TTL, PAGINATION, USER_ROLES } from '../config/constants.js';
 
 /**
  * The sort fields `GET /api/products` accepts.
@@ -195,7 +195,10 @@ export const getProducts = asyncHandler(async (req, res) => {
   // remote-property-injection query reports: the route's allow-list lives in
   // another module, so the controller was writing a key it had not checked.
   // Narrowed here, the key can only be one of the strings this file owns.
-  const sortField = asEnum(sortBy, PRODUCT_SORT_FIELDS) ?? 'relevance';
+  // Sorting by cost would let a non-admin rank products by a value they may
+  // not see, so for them it falls back to the default order.
+  const requestedSort = asEnum(sortBy, PRODUCT_SORT_FIELDS) ?? 'relevance';
+  const sortField = requestedSort === 'costPrice' && req.user?.role !== USER_ROLES.ADMIN ? 'relevance' : requestedSort;
   const ascending = sortOrder !== 'desc';
 
   if (searchText) {
