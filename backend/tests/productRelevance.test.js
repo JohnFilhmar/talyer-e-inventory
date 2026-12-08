@@ -6,7 +6,6 @@ import productRoutes from '../src/routes/productRoutes.js';
 import Product from '../src/models/Product.js';
 import Category from '../src/models/Category.js';
 import MotorcycleModel from '../src/models/MotorcycleModel.js';
-import { searchTerms } from '../src/utils/productRelevance.js';
 
 const app = express();
 app.use(express.json());
@@ -51,10 +50,35 @@ const seedReport = async () => {
   await make('Brake Shoe', { brand: 'OTAKA' });
 };
 
-describe('searchTerms', () => {
-  it('lowercases, splits on whitespace, de-duplicates and caps at eight words', () => {
-    expect(searchTerms('  SLV   6200 slv ')).toEqual(['slv', '6200']);
-    expect(searchTerms('a b c d e f g h i j')).toHaveLength(8);
+describe('forgiving spacing and typos', () => {
+  const seedBearings = async () => {
+    await make('Bearing 6301', { brand: 'TAKASAGO' });
+    await make('Bearing 6301', { brand: 'KOYO' });
+    await make('Bearing 6300', { brand: 'TAKASAGO' });
+    await make('Brake Shoe', { brand: 'TAKASAGO' });
+  };
+
+  it('finds words typed without spaces, the reported case', async () => {
+    await seedBearings();
+    const res = await list('search=takasagobearing6301');
+
+    expect(res.status).toBe(200);
+    expect(res.body.data[0]).toMatchObject({ name: 'Bearing 6301', brand: 'TAKASAGO' });
+  });
+
+  it('corrects a typo to the catalog word', async () => {
+    await seedBearings();
+    const res = await list('search=takasgo%20bearng%206301');
+
+    expect(res.body.data[0]).toMatchObject({ name: 'Bearing 6301', brand: 'TAKASAGO' });
+  });
+
+  it('still matches spacing differences inside codes', async () => {
+    await make('Bearing 6301-ZZ', { brand: 'KOYO' });
+    await make('Bearing 6302', { brand: 'KOYO' });
+    const res = await pick('q=6301zz');
+
+    expect(res.body.data[0].name).toBe('Bearing 6301-ZZ');
   });
 });
 
@@ -66,7 +90,18 @@ describe('GET /api/products ranking', () => {
     expect(res.status).toBe(200);
     expect(names(res)[0]).toBe('Bearing 6200rs');
     expect(names(res)).not.toContain('Brake Shoe');
-    expect(res.body.pagination.total).toBe(5);
+    // Only the SLV bearing holds both words; products with just one of them are
+    // left out because one product has them all.
+    expect(res.body.pagination.total).toBe(1);
+  });
+
+  it('widens to any word only when no product holds every word', async () => {
+    await seedReport();
+    const res = await list('search=bearing%20qqqqqq');
+
+    expect(res.status).toBe(200);
+    expect(names(res)).toContain('Bearing 6200rs');
+    expect(names(res)).not.toContain('Brake Shoe');
   });
 
   it('puts an exact name match before longer names containing it', async () => {
@@ -79,10 +114,12 @@ describe('GET /api/products ranking', () => {
   });
 
   it('reverses the ranking for sortOrder=desc', async () => {
-    await seedReport();
-    const res = await list('search=slv%206200&sortBy=relevance&sortOrder=desc');
+    await make('Bearing 6200rs', { brand: 'SLV' });
+    await make('Bearing 6200 Koyo Original');
+    await make('Bearing 6200');
+    const res = await list('search=bearing%206200&sortBy=relevance&sortOrder=desc');
 
-    expect(names(res).at(-1)).toBe('Bearing 6200rs');
+    expect(names(res).at(-1)).toBe('Bearing 6200');
   });
 
   it('sorts by an explicit field when one is chosen, still searching by relevance', async () => {
@@ -105,10 +142,9 @@ describe('GET /api/products ranking', () => {
   it('keeps other filters and paginates ranked results', async () => {
     await seedReport();
     await make('Bearing 6200rs Archived', { brand: 'SLV', isActive: false });
-    const first = await list('search=slv%206200&active=true&limit=2&page=1');
-    const second = await list('search=slv%206200&active=true&limit=2&page=2');
+    const first = await list('search=slv&active=true&limit=2&page=1');
+    const second = await list('search=slv&active=true&limit=2&page=2');
 
-    expect(names(first)[0]).toBe('Bearing 6200rs');
     expect([...names(first), ...names(second)]).not.toContain('Bearing 6200rs Archived');
     expect(new Set([...names(first), ...names(second)]).size).toBe(4);
   });
@@ -125,12 +161,12 @@ describe('GET /api/products ranking', () => {
 describe('GET /api/products/search ranking', () => {
   it('ranks before applying the limit, so the best match is never cut off', async () => {
     for (let i = 0; i < 12; i += 1) await make(`SLV Spare ${i}`, { brand: 'SLV' });
-    await make('Bearing 6200rs', { brand: 'SLV' });
-    const res = await pick('q=slv%206200&limit=5');
+    await make('SLV', { brand: 'SLV' });
+    const res = await pick('q=slv&limit=5');
 
     expect(res.status).toBe(200);
     expect(res.body.data).toHaveLength(5);
-    expect(res.body.data[0].name).toBe('Bearing 6200rs');
+    expect(res.body.data[0].name).toBe('SLV');
   });
 
   it('counts a word that names a motorcycle the product fits', async () => {
@@ -139,6 +175,7 @@ describe('GET /api/products/search ranking', () => {
     await make('Brake Pad', { motorcycleModels: [click._id] });
     const res = await pick('q=click%20brake');
 
-    expect(res.body.data.map((p) => p.name)).toEqual(['Brake Pad', 'Brake Pad Universal']);
+    // Both words hold only for the pad that fits a Click.
+    expect(res.body.data.map((p) => p.name)).toEqual(['Brake Pad']);
   });
 });

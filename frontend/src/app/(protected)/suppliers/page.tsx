@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import type { Supplier, CreateSupplierPayload, UpdateSupplierPayload } from '@/types/supplier';
 import type { CreateSupplierFormData, UpdateSupplierFormData } from '@/utils/validators/supplier';
+import { rankByQuery } from '@/lib/search/rankByQuery';
 
 /**
  * Suppliers Page
@@ -66,18 +67,11 @@ export default function SuppliersPage() {
     return [];
   }, [suppliersQuery.data]);
 
-  // Filter suppliers by search
-  const filteredSuppliers = useMemo(() => {
-    if (!search) return suppliers;
-    
-    const searchLower = search.toLowerCase();
-    return suppliers.filter((s) => 
-      s.name.toLowerCase().includes(searchLower) ||
-      s.code?.toLowerCase().includes(searchLower) ||
-      s.contact?.personName?.toLowerCase().includes(searchLower) ||
-      s.contact?.email?.toLowerCase().includes(searchLower)
-    );
-  }, [suppliers, search]);
+  // Every word, any order, typos and spacing forgiven, best match first.
+  const filteredSuppliers = useMemo(
+    () => rankByQuery(suppliers, search, (s) => [s.name, s.code, s.contact?.personName, s.contact?.email]),
+    [suppliers, search]
+  );
 
   // Handlers
   const handleCreateOrUpdate = useCallback(async (data: CreateSupplierFormData | UpdateSupplierFormData) => {

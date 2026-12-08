@@ -6,6 +6,7 @@ import CacheUtil from '../utils/cache.js';
 import { escapeRegex } from '../utils/regex.js';
 import { pickFields } from '../utils/pickFields.js';
 import { CACHE_TTL, USER_ROLES } from '../config/constants.js';
+import { allWordsFilter } from '../utils/textSearch.js';
 
 /**
  * Staff identity is not customer-facing.
@@ -60,11 +61,9 @@ export const getBranches = asyncHandler(async (req, res) => {
   }
 
   if (search) {
-    const pattern = { $regex: escapeRegex(search), $options: 'i' };
-    query.$or = [
-      { name: pattern },
-      { code: pattern }
-    ];
+    // Every word must appear in one of these fields (utils/textSearch.js).
+    const words = allWordsFilter(search, ['name', 'code']);
+    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
   }
 
   // Whether the manager sub-document is populated depends on the caller's

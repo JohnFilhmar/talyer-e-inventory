@@ -1,23 +1,18 @@
 import MotorcycleModel from '../models/MotorcycleModel.js';
 import Product from '../models/Product.js';
 import { escapeRegex } from './regex.js';
+import { expandQueryTerms } from './queryTerms.js';
+import { getProductVocabulary } from './searchVocabulary.js';
 
 const FIELDS = ['name', 'brand', 'productModel', 'sku', 'barcode'];
-const MAX_TERMS = 8;
+// Separators removed for the spacing-blind comparison: "takasagobearing6301"
+// against "TAKASAGO Bearing 6301", or "6301zz" against "6301-ZZ".
+const SEPARATORS = [' ', '-', '/', '.', ',', '(', ')', '_'];
 // A term counts as starting (or being) a word when the character before (and
 // after) it is not a letter or digit. `\b` would not do: it treats the "rs" in
 // "6200rs" as part of the same word, so "6200" would never start one.
 const BEFORE = '(^|[^a-z0-9])';
 const AFTER = '($|[^a-z0-9])';
-
-/**
- * Split a search query into the lowercase words that are matched one by one.
- *
- * @param query - The raw search box text.
- * @returns Unique non-empty words, at most eight, in the order typed.
- */
-export const searchTerms = (query) =>
-  [...new Set(String(query).toLowerCase().split(/\s+/).filter(Boolean))].slice(0, MAX_TERMS);
 
 const text = (path) => ({ $toLower: { $ifNull: [path, ''] } });
 const matches = (input, regex) => ({ $regexMatch: { input, regex } });
@@ -26,21 +21,34 @@ const bonus = (condition, points) => ({ $cond: [condition, points, 0] });
 /**
  * Build the match filter and relevance score for a product search.
  *
+ * The query is first read against the catalog's own words (utils/queryTerms.js):
+ * words run together are split and typos corrected, so "takasagobearing6301"
+ * and "bearng 6301" search for "takasago bearing 6301" and "bearing 6301".
+ * One-character pieces ("x" in "110/70x17") are left out of matching, since
+ * they would match nearly everything, but still count through the phrase and
+ * the spacing-blind comparison, which adds 200 when the query with separators
+ * removed appears in the product's text with separators removed.
+ *
  * Every word is matched on its own against name, brand, productModel, SKU and
  * barcode, and against the motorcycles a product fits, so "slv 6200" finds the
  * SLV bearing named "Bearing 6200rs" even though neither field holds the whole
- * phrase. A product matching any word is included; the score decides the order.
+ * phrase. Which products qualify is decided by rankedProductIds (every word if
+ * any product has them all, else any word); the score decides the order.
  * Each matched word is worth 100, so matching more words always wins, plus 20
  * for a whole-word hit, 10 for a word-start hit and 5 when the hit is in the
  * name. The whole query adds 1000 for an exact name, SKU or barcode, 300 when
  * the name starts with it and 200 when it appears as a phrase.
  *
  * @param query - The search text; must contain at least one non-space character.
- * @returns `match` (a filter with one `$or`) and `score` (an aggregation expression).
+ * @returns `matchAll` (products holding every term, or the whole query spacing
+ *   aside), `match` (products holding any term) and `score` (an aggregation expression).
  */
 export const buildRelevanceSearch = async (query) => {
   const phrase = String(query).trim().toLowerCase().replace(/\s+/g, ' ');
-  const terms = searchTerms(phrase);
+  const { terms: expanded } = expandQueryTerms(phrase, await getProductVocabulary());
+  const meaningful = expanded.filter((term) => term.length > 1);
+  const terms = meaningful.length ? meaningful : expanded.length ? expanded : [phrase];
+  const compact = phrase.replace(/[^a-z0-9]/g, '');
   const patterns = terms.map((term) => new RegExp(escapeRegex(term), 'i'));
 
   const bikes = await MotorcycleModel.find({
@@ -50,15 +58,24 @@ export const buildRelevanceSearch = async (query) => {
     bikes.filter((b) => [b.make, b.model, b.code].some((v) => pattern.test(v ?? ''))).map((b) => b._id)
   );
 
-  const allBikes = bikes.map((b) => b._id);
-  const match = {
-    $or: [
-      ...patterns.flatMap((pattern) => FIELDS.map((field) => ({ [field]: pattern }))),
-      ...(allBikes.length ? [{ motorcycleModels: { $in: allBikes } }] : []),
-    ],
-  };
-
   const hay = { $concat: FIELDS.flatMap((field, i) => (i ? [' ', text(`$${field}`)] : [text(`$${field}`)])) };
+  const compactHay = SEPARATORS.reduce((input, find) => ({ $replaceAll: { input, find, replacement: '' } }), hay);
+  const compactHit = compact.length >= 4 ? matches(compactHay, escapeRegex(compact)) : false;
+
+  // One clause per term: the term in a product field, or a motorcycle it names
+  // that the product fits.
+  const termClauses = patterns.map((pattern, i) => ({
+    $or: [
+      ...FIELDS.map((field) => ({ [field]: pattern })),
+      ...(bikesFor[i].length ? [{ motorcycleModels: { $in: bikesFor[i] } }] : []),
+    ],
+  }));
+  const compactClause = compactHit ? [{ $expr: compactHit }] : [];
+  // Products holding every term (or the whole query, spacing aside); and, as a
+  // fallback for when none do, products holding any term.
+  const matchAll = { $or: [{ $and: termClauses }, ...compactClause] };
+  const match = { $or: [...termClauses, ...compactClause] };
+
   const name = text('$name');
   const termScores = terms.map((term, i) => {
     const e = escapeRegex(term);
@@ -75,9 +92,9 @@ export const buildRelevanceSearch = async (query) => {
   });
   const p = escapeRegex(phrase);
   const exact = { $or: [{ $eq: [name, phrase] }, { $eq: [text('$sku'), phrase] }, { $eq: [text('$barcode'), phrase] }] };
-  const score = { $add: [...termScores, bonus(exact, 1000), bonus(matches(name, `^${p}`), 300), bonus(matches(hay, p), 200)] };
+  const score = { $add: [...termScores, bonus(exact, 1000), bonus(matches(name, `^${p}`), 300), bonus(matches(hay, p), 200), bonus(compactHit, 200)] };
 
-  return { match, score };
+  return { matchAll, match, score };
 };
 
 /**
@@ -96,10 +113,16 @@ export const buildRelevanceSearch = async (query) => {
  * @returns Ordered ids, and `total`, the number of matching products.
  */
 export const rankedProductIds = async ({ query, filter = {}, sortField = 'relevance', ascending = true, skip = 0, limit }) => {
-  const { match, score } = await buildRelevanceSearch(query);
+  const { matchAll, match, score } = await buildRelevanceSearch(query);
   // aggregate() does not cast like find() does: string ids in a category or
-  // motorcycle filter would silently match nothing without this.
-  const where = Product.find().cast(Product, { ...filter, ...match });
+  // motorcycle filter would silently match nothing without this. The filter's
+  // own conditions sit beside the search under $and, so neither replaces the other.
+  const cast = (search) => Product.find().cast(Product, { $and: [filter, search] });
+  // Results hold every word when any product does, so "CHN-001" is not padded
+  // with every other "-001"; only a query nothing fully matches (a typo the
+  // vocabulary could not fix, a half-typed word) widens to any word.
+  const whereAll = cast(matchAll);
+  const where = (await Product.countDocuments(whereAll)) > 0 ? whereAll : cast(match);
   const dir = ascending ? 1 : -1;
   const sort = sortField === 'relevance'
     ? { _relevance: -dir, _nameLength: dir, name: dir, _id: dir }

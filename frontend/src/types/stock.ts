@@ -52,6 +52,8 @@ export interface StockProduct {
   barcode?: string;
   /** The manufacturer's designation for the part itself. */
   productModel?: string;
+  /** Populated on stock reads; searched by the New Sale picker. */
+  brand?: string;
   category?: ProductCategory;
   /**
    * The motorcycles this part fits, populated on stock reads so the New Sale

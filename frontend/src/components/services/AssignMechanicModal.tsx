@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { useAssignMechanic, useMechanics } from '@/hooks/useServices';
 import { ServiceOrder, isPopulatedServiceUser } from '@/types/service';
 import type { User } from '@/types/auth';
+import { rankByQuery } from '@/lib/search/rankByQuery';
 
 interface AssignMechanicModalProps {
   isOpen: boolean;
@@ -32,11 +33,8 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
   const { data: mechanics, isLoading: isLoadingMechanics } = useMechanics();
   const assignMechanicMutation = useAssignMechanic();
 
-  // Filter mechanics by search query
-  const filteredMechanics = (mechanics ?? []).filter((mechanic: User) => {
-    const fullName = mechanic.name.toLowerCase();
-    return fullName.includes(searchQuery.toLowerCase());
-  });
+  // Same forgiving match as the other searches: every word, any order, typos.
+  const filteredMechanics = rankByQuery<User>(mechanics ?? [], searchQuery, (mechanic) => [mechanic.name, mechanic.email]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

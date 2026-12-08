@@ -5,6 +5,7 @@ import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
 import { escapeRegex } from '../utils/regex.js';
 import { CACHE_TTL } from '../config/constants.js';
+import { allWordsFilter } from '../utils/textSearch.js';
 
 /**
  * Cache invalidation for this domain.
@@ -42,8 +43,9 @@ export const getMotorcycleModels = asyncHandler(async (req, res) => {
   }
 
   if (search) {
-    const pattern = { $regex: escapeRegex(search), $options: 'i' };
-    query.$or = [{ make: pattern }, { model: pattern }, { code: pattern }];
+    // Every word must appear in one of these fields (utils/textSearch.js).
+    const words = allWordsFilter(search, ['make', 'model', 'code']);
+    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
   }
 
   // Check cache

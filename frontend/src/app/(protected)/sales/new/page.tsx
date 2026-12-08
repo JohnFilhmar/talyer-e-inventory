@@ -43,6 +43,7 @@ import {
   normalizePhoneNumber,
 } from '@/types/sales';
 import type { Stock, StockProduct } from '@/types/stock';
+import { rankByQuery } from '@/lib/search/rankByQuery';
 import type { CreateSalesOrderPayload } from '@/types/sales';
 import { resolveBranchId } from '@/types/auth';
 
@@ -265,37 +266,30 @@ export default function NewSalePage() {
     if (!branchStock) return [];
     if (!productSearch && !motorcycleFilter) return [];
 
-    const searchLower = productSearch.toLowerCase();
+    const available = branchStock.filter((stock) => {
+      if (!isStockProductPopulated(stock.product)) return false;
+      // Only show items with available stock
+      if (stock.available <= 0) return false;
+      if (!motorcycleFilter) return true;
+      return (stock.product.motorcycleModels ?? [])
+        .filter(isPopulatedMotorcycleModel)
+        .some((m) => m._id === motorcycleFilter);
+    });
 
-    return branchStock
-      .filter((stock) => {
-        if (!isStockProductPopulated(stock.product)) return false;
-        const product = stock.product;
-
-        // Only show items with available stock
-        if (stock.available <= 0) return false;
-
-        const fitments = (product.motorcycleModels ?? []).filter(
-          isPopulatedMotorcycleModel
-        );
-
-        if (motorcycleFilter && !fitments.some((m) => m._id === motorcycleFilter)) {
-          return false;
-        }
-
-        if (!searchLower) return true;
-
-        return (
-          product.name.toLowerCase().includes(searchLower) ||
-          product.sku.toLowerCase().includes(searchLower) ||
-          (product.productModel?.toLowerCase().includes(searchLower) ?? false) ||
-          (product.barcode?.toLowerCase().includes(searchLower) ?? false) ||
-          fitments.some((m) =>
-            motorcycleModelLabel(m).toLowerCase().includes(searchLower)
-          )
-        );
-      })
-      .slice(0, 10); // Limit to 10 results
+    // Ranked before the cut to ten, so the best match is never the one dropped,
+    // with the server's forgiving rules: words run together, typos, best first.
+    return rankByQuery(available, productSearch, (stock) => {
+      if (!isStockProductPopulated(stock.product)) return [];
+      const product = stock.product;
+      return [
+        product.name,
+        product.brand,
+        product.sku,
+        product.productModel,
+        product.barcode,
+        ...(product.motorcycleModels ?? []).filter(isPopulatedMotorcycleModel).map(motorcycleModelLabel),
+      ];
+    }).slice(0, 10);
   }, [branchStock, productSearch, motorcycleFilter]);
 
   // Handle adding a product to order

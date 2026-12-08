@@ -1,9 +1,9 @@
 import Supplier from '../models/Supplier.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
-import { escapeRegex } from '../utils/regex.js';
 import { pickFields } from '../utils/pickFields.js';
 import { PAGINATION } from '../config/constants.js';
+import { allWordsFilter } from '../utils/textSearch.js';
 
 // The fields PUT /api/suppliers/:id accepts: the schema's top-level paths,
 // matching `UpdateSupplierPayload` in frontend/src/types/supplier.ts.
@@ -33,11 +33,9 @@ export const getSuppliers = asyncHandler(async (req, res) => {
   }
   
   if (search) {
-    const pattern = { $regex: escapeRegex(search), $options: 'i' };
-    query.$or = [
-      { name: pattern },
-      { code: pattern }
-    ];
+    // Every word must appear in one of these fields (utils/textSearch.js).
+    const words = allWordsFilter(search, ['name', 'code']);
+    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
   }
 
   // Pagination

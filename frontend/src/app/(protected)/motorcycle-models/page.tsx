@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Alert } from '@/components/ui/Alert';
 import { motorcycleModelLabel, type MotorcycleModel } from '@/types/motorcycleModel';
+import { rankByQuery } from '@/lib/search/rankByQuery';
 
 /**
  * Motorcycle models management page
@@ -57,15 +58,11 @@ export default function MotorcycleModelsPage() {
   const deleteMutation = useDeleteMotorcycleModel();
   const restoreMutation = useRestoreMotorcycleModel();
 
-  const filtered = useMemo(() => {
-    const all = motorcycleModels ?? [];
-    const term = search.trim().toLowerCase();
-    if (!term) return all;
-
-    return all.filter((motorcycleModel) =>
-      motorcycleModelLabel(motorcycleModel).toLowerCase().includes(term)
-    );
-  }, [motorcycleModels, search]);
+  // Every word, any order, typos and spacing forgiven ("hondaclick"), best first.
+  const filtered = useMemo(
+    () => rankByQuery(motorcycleModels ?? [], search, (m) => [motorcycleModelLabel(m), m.code]),
+    [motorcycleModels, search]
+  );
 
   const stats = useMemo(() => {
     const all = motorcycleModels ?? [];

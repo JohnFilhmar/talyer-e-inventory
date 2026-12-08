@@ -2,9 +2,9 @@ import User from '../models/User.js';
 import Branch from '../models/Branch.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
-import { escapeRegex } from '../utils/regex.js';
 import { asEnum, asObjectId } from '../utils/narrowing.js';
 import { USER_ROLES } from '../config/constants.js';
+import { allWordsFilter } from '../utils/textSearch.js';
 
 // Defence in depth on top of the schema's `select: false`. The field names must
 // match `models/User.js` exactly: Mongoose silently ignores an exclusion for a
@@ -34,11 +34,9 @@ const getUsers = asyncHandler(async (req, res) => {
 
   // Search filter (name or email)
   if (search) {
-    const pattern = { $regex: escapeRegex(search), $options: 'i' };
-    query.$or = [
-      { name: pattern },
-      { email: pattern },
-    ];
+    // Every word must appear in one of these fields (utils/textSearch.js).
+    const words = allWordsFilter(search, ['name', 'email']);
+    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
   }
 
   // Role filter. Narrowed here rather than only in the route chain: what goes

@@ -25,7 +25,7 @@ Two independent npm packages, no workspace root. Every command must be run from 
 # Backend (cd backend)
 npm run dev                       # nodemon on src/server.js, port 5000
 npm start                         # node src/server.js
-npm test                          # jest --runInBand (NODE_ENV=test), green: 41 suites, 943 tests
+npm test                          # jest --runInBand (NODE_ENV=test), green: 44 suites, 961 tests
 npm test -- stock.test.js         # single suite
 npm test -- -t "should reject"    # single test by name
 npm run test:coverage
@@ -340,10 +340,27 @@ the literal key `key[]`). `GET /products/search` is *mixed*: one `q` matches the
 brand, `productModel`, barcode) and the motorcycle, by resolving motorcycle models to ids first
 and folding them into the same `$or`. It also accepts `motorcycleModel` with no `q` at all.
 
-**Staff search is ranked** ([utils/productRelevance.js](backend/src/utils/productRelevance.js)),
-for both `GET /products?search=` and `GET /products/search?q=`. Each word is matched on its own,
-so "slv 6200" finds "Bearing 6200rs" whose brand is SLV, and a product matching any word is
-included. The score orders them: every matched word is worth 100 (more words always win), with
+**Search forgives spacing and typos, and ranks.** Every product search (the product list and
+picker, stock lists, the quick scan's neighbours, the public catalog) goes through
+[utils/productRelevance.js](backend/src/utils/productRelevance.js). The query is first read
+against the catalog's own words ([utils/queryTerms.js](backend/src/utils/queryTerms.js), vocabulary
+from [utils/searchVocabulary.js](backend/src/utils/searchVocabulary.js), cached five minutes and
+disabled under `NODE_ENV=test`): tokens split at letter/digit switches, words run together are
+split into known words ("takasagobearing6301" → takasago, bearing, 6301), and an unknown word is
+corrected to the nearest known one within one edit, two from eight letters ("bearng" → bearing).
+Products holding every term, or the whole query with separators removed, are returned when any
+exist; otherwise any term qualifies. One-character pieces are left out of matching. Stock lists
+rank through `sortBy=relevance` (the default), which orders rows by their product's rank
+(`$indexOfArray` in `orderedStockIds`); with no search it is product name. Record searches (sales,
+services, suppliers, users, branches, motorcycle models) use `allWordsFilter`
+([utils/textSearch.js](backend/src/utils/textSearch.js)): every word in some field, words of one
+or two characters standing alone, string `$regex` objects because some callers build cache keys
+from `JSON.stringify(query)`. Searches that run on the device (New Sale picker, suppliers,
+motorcycle models, assign mechanic, `Combobox`) use the client copy in
+[lib/search/](frontend/src/lib/search/); keep it in step with the server rules.
+
+For products, each term is matched on its own,
+so "slv 6200" finds "Bearing 6200rs" whose brand is SLV. The score orders them: every matched word is worth 100 (more words always win), with
 small bonuses for whole-word and word-start hits and hits in the name, and the whole query adds
 1000 for an exact name/SKU/barcode, 300 when the name starts with it, 200 as a phrase. `sortBy`
 defaults to `relevance` and `sortOrder` to `asc`, which means best match first; another
@@ -353,7 +370,8 @@ loaded with `find()`, because `aggregate()` drops the virtuals (`profitMargin`, 
 the list renders. And the filter is cast through `Product.find().cast()` first, because
 `aggregate()` does not cast and a string category id would silently match nothing. The old
 `$text` search ignored "6200" inside "6200rs"; the text index is no longer read by this path.
-The public catalog still uses the unranked single-pattern `productTextClauses`.
+The public catalog ranks too when searching: its default `newest` order becomes relevance, and a
+chosen name or price order wins with relevance breaking ties.
 
 **One product per name.** `POST /products` answers 409 with a `DUPLICATE_PRODUCT_NAME` error
 naming the existing product when the new name matches an active product's (archived ones never
@@ -793,7 +811,7 @@ backend. Check this first when every request 404s.
 ## Testing
 
 ```bash
-cd backend  && npm test        # jest --runInBand, 41 suites / 943 tests
+cd backend  && npm test        # jest --runInBand, 44 suites / 961 tests
 cd frontend && npm test        # vitest run
 ```
 
@@ -833,7 +851,7 @@ app.use(express.json());
 app.use('/api/stock', stockRoutes);
 ```
 
-`npm test` is green: 41 suites / 943 tests, verified by CI's `backend-test` job:
+`npm test` is green: 44 suites / 961 tests, verified by CI's `backend-test` job:
 
 ```bash
 npm test
