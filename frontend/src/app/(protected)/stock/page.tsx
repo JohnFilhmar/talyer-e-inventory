@@ -37,7 +37,9 @@ const STOCK_FILTER_DEFAULTS = {
   branch: '',
   lowStock: false,
   outOfStock: false,
-  sortField: 'product.name',
+  // Best match first while searching; the API falls back to product name when
+  // there is no search, so the unfiltered list reads as it always has.
+  sortField: 'relevance',
   sortOrder: 'asc',
   page: 1,
 };
@@ -50,7 +52,7 @@ const PAGE_SIZE = 25;
  * `backend/src/controllers/stockController.js`, which the API validates
  * against: an unknown field is a 400 rather than a silently ignored filter.
  */
-const SORT_FIELDS = ['product.name', 'branch.name', 'quantity', 'available', 'sellingPrice'];
+const SORT_FIELDS = ['relevance', 'product.name', 'branch.name', 'quantity', 'available', 'sellingPrice'];
 
 /**
  * Builds a parser that clamps a hand-edited or shared URL back to the default.
@@ -72,7 +74,7 @@ const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
 const STOCK_FILTER_PARSERS = {
   branch: (raw: string) => (OBJECT_ID_PATTERN.test(raw) ? raw : ''),
-  sortField: oneOf(SORT_FIELDS, 'product.name'),
+  sortField: oneOf(SORT_FIELDS, 'relevance'),
   sortOrder: oneOf(['asc', 'desc'], 'asc'),
   // `?page=0`, `?page=-3` and `?page=abc` all have to read as page 1. A zero
   // or negative page reaches the API as a negative skip.

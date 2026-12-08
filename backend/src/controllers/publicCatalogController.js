@@ -8,7 +8,8 @@ import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
 import { asObjectId, asEnum, asCount } from '../utils/narrowing.js';
-import { parseMotorcycleModelFilter, productTextClauses } from '../utils/productSearch.js';
+import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
+import { rankedProductIds } from '../utils/productRelevance.js';
 import { PUBLIC_PRODUCT_SELECT, toPublicProduct, publicStockStatus } from '../utils/publicProduct.js';
 
 /** Sort orders the public listing accepts. */
@@ -19,6 +20,14 @@ const SORT_SPEC = {
   name: { name: 1 },
   price_asc: { sellingPrice: 1 },
   price_desc: { sellingPrice: -1 },
+};
+
+/** The same orders for a search, as [rankedProductIds sortField, ascending]. */
+const PUBLIC_SEARCH_SORT = {
+  newest: ['relevance', true],
+  name: ['name', true],
+  price_asc: ['sellingPrice', true],
+  price_desc: ['sellingPrice', false],
 };
 
 /** Largest page the public listing serves. */
@@ -80,17 +89,24 @@ export const getPublicProducts = asyncHandler(async (req, res) => {
   const query = { ...LISTED };
   if (category) query.category = category;
   if (motorcycleModelIds.length > 0) query.motorcycleModels = { $in: motorcycleModelIds };
-  if (search) query.$or = await productTextClauses(search);
 
-  const docs = await Product.find(query)
-    .select(PUBLIC_PRODUCT_SELECT)
-    .populate('category', 'name')
-    .populate('motorcycleModels', MOTORCYCLE_SELECT)
-    .sort({ ...SORT_SPEC[sort], _id: -1 })
-    .skip((page - 1) * limit)
-    .limit(limit)
-    .lean();
-  const total = await Product.countDocuments(query);
+  const load = (find) =>
+    find.select(PUBLIC_PRODUCT_SELECT).populate('category', 'name').populate('motorcycleModels', MOTORCYCLE_SELECT).lean();
+  let docs;
+  let total;
+  if (search) {
+    // The staff search's forgiving, ranked matching (spacing, typos, best match
+    // first). 'newest' is the default and says nothing about a search, so it
+    // ranks by relevance; a chosen name or price order wins, relevance breaking ties.
+    const [sortField, ascending] = PUBLIC_SEARCH_SORT[sort];
+    const ranked = await rankedProductIds({ query: search, filter: query, sortField, ascending, skip: (page - 1) * limit, limit });
+    const byId = new Map((await load(Product.find({ _id: { $in: ranked.ids } }))).map((doc) => [String(doc._id), doc]));
+    docs = ranked.ids.map((id) => byId.get(String(id))).filter(Boolean);
+    total = ranked.total;
+  } else {
+    docs = await load(Product.find(query).sort({ ...SORT_SPEC[sort], _id: -1 }).skip((page - 1) * limit).limit(limit));
+    total = await Product.countDocuments(query);
+  }
   const available = await countAvailableBranches(docs.map((doc) => doc._id));
   const data = docs.map((doc) => ({
     ...toPublicProduct(doc),

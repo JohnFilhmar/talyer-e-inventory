@@ -11,8 +11,8 @@ import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMov
 import { roundCurrency } from '../utils/currency.js';
 import { asObjectId } from '../utils/narrowing.js';
 import { canAccessBranch } from '../utils/branchScope.js';
-import { escapeRegex } from '../utils/regex.js';
 import { transactional } from '../utils/transaction.js';
+import { allWordsFilter } from '../utils/textSearch.js';
 // The fields a list may be ordered by. `sortBy` is used as an object key, so an
 // allow-list is what keeps an arbitrary string out of that position; anything
 // outside it is rejected by the route rather than silently ignored.
@@ -89,13 +89,9 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
   // is actually looked up by: its job number, the customer, and the vehicle a
   // counter operator has in front of them.
   if (search) {
-    const pattern = { $regex: escapeRegex(search), $options: 'i' };
-    query.$or = [
-      { jobNumber: pattern },
-      { 'customer.name': pattern },
-      { 'customer.phone': pattern },
-      { 'vehicle.plateNumber': pattern }
-    ];
+    // Every word must appear in one of these fields (utils/textSearch.js).
+    const words = allWordsFilter(search, ['jobNumber', 'customer.name', 'customer.phone', 'vehicle.plateNumber']);
+    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
   }
 
   // Pagination

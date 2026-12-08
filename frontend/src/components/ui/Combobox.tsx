@@ -2,6 +2,8 @@
 
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
+import { buildVocabulary } from '@/lib/search/queryTerms';
+import { matchesQuery } from '@/lib/search/rankByQuery';
 
 /**
  * One selectable row. `label` is what the user types against and reads;
@@ -90,19 +92,20 @@ export const Combobox: React.FC<ComboboxProps> = ({
    */
   const inputValue = isOpen ? query : (selected?.label ?? '');
 
-  const filtered = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    if (!isOpen || term === '') return options;
+  // Built once per option list, not per keystroke.
+  const vocabulary = useMemo(
+    () => buildVocabulary(options.flatMap((option) => [option.label, option.group, option.hint])),
+    [options]
+  );
 
-    // Substring rather than prefix: users search for "Click" in "Honda Click
-    // 125i" far more often than they type the make first.
-    return options.filter(
-      (option) =>
-        option.label.toLowerCase().includes(term) ||
-        option.group?.toLowerCase().includes(term) ||
-        option.hint?.toLowerCase().includes(term)
-    );
-  }, [options, query, isOpen]);
+  const filtered = useMemo(() => {
+    if (!isOpen || query.trim() === '') return options;
+
+    // Every word anywhere in the label, group or hint, typos and spacing
+    // forgiven ("hondaclick" finds Honda / Click 125i). Filter only: options
+    // keep their order, since group headings depend on it.
+    return options.filter((option) => matchesQuery([option.label, option.group, option.hint], query, vocabulary));
+  }, [options, query, isOpen, vocabulary]);
 
   /**
    * The clear row is prepended as a real option so keyboard navigation treats

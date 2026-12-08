@@ -9,7 +9,6 @@ import { PAGINATION, USER_ROLES } from '../config/constants.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMovement.js';
 import { getReportingPeriodBounds } from '../utils/reportingPeriod.js';
 import { canAccessBranch } from '../utils/branchScope.js';
-import { escapeRegex } from '../utils/regex.js';
 import { asDate, asEnum, asObjectId } from '../utils/narrowing.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { refundSalesOrder, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
@@ -19,6 +18,7 @@ import { transactional } from '../utils/transaction.js';
 // outside it is rejected by the route rather than silently ignored.
 export const SALES_SORT_FIELDS = ['createdAt', 'orderNumber', 'total', 'status'];
 import { completeSalesOrder, recordSaleTransaction } from '../utils/salesCompletion.js';
+import { allWordsFilter } from '../utils/textSearch.js';
 
 /**
  * Normalize a branch reference that may be a populated Branch document or a
@@ -74,12 +74,9 @@ export const getSalesOrders = asyncHandler(async (req, res) => {
   // invisible from page one, and the UI gave no sign it was looking at a
   // subset. Escaped, because this reaches a $regex.
   if (search) {
-    const pattern = { $regex: escapeRegex(search), $options: 'i' };
-    query.$or = [
-      { orderNumber: pattern },
-      { 'customer.name': pattern },
-      { 'customer.phone': pattern }
-    ];
+    // Every word must appear in one of these fields (utils/textSearch.js).
+    const words = allWordsFilter(search, ['orderNumber', 'customer.name', 'customer.phone']);
+    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
   }
 
   // Pagination

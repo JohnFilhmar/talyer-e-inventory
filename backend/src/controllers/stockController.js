@@ -10,7 +10,7 @@ import CacheUtil from '../utils/cache.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMovement.js';
 import { USER_ROLES, PAGINATION, STOCK_TRANSFER_STATUS } from '../config/constants.js';
 import { resolveBranchScope, canAccessBranch } from '../utils/branchScope.js';
-import { escapeRegex } from '../utils/regex.js';
+import { rankedProductIds } from '../utils/productRelevance.js';
 import { asObjectId, asDate, asEnum } from '../utils/narrowing.js';
 import { transactional } from '../utils/transaction.js';
 
@@ -27,23 +27,15 @@ import { transactional } from '../utils/transaction.js';
  * on page four is unfindable from page one and nothing says so.
  *
  * @param {string} search
- * @returns {Promise<Array<import('mongoose').Types.ObjectId>>}
+ * @returns {Promise<Array<import('mongoose').Types.ObjectId>>} best match first
  */
 const productIdsMatchingSearch = async (search) => {
-  const pattern = new RegExp(escapeRegex(search), 'i');
-  const products = await Product.find({
-    $or: [
-      { name: pattern },
-      { sku: pattern },
-      { barcode: pattern },
-      { brand: pattern },
-      { productModel: pattern },
-    ],
-  })
-    .select('_id')
-    .lean();
-
-  return products.map((product) => product._id);
+  if (typeof search !== 'string' || !search.trim()) return [];
+  // The same forgiving, ranked search as the product list: words run together
+  // are split, typos corrected, and the ids come back best match first, which
+  // the 'relevance' sort below turns into the stock order.
+  const { ids } = await rankedProductIds({ query: search.trim() });
+  return ids;
 };
 
 /**
@@ -116,6 +108,7 @@ const blockedFromIncrease = (product) => {
  * honours, the way `SALES_SORT_FIELDS` already works.
  */
 export const STOCK_SORT_FIELDS = [
+  'relevance',
   'product.name',
   'branch.name',
   'quantity',
@@ -173,12 +166,17 @@ const castIds = (query) => {
  * @param {1|-1} direction
  * @param {number} skip
  * @param {number} limit
+ * @param {Array<import('mongoose').Types.ObjectId>} [rankIds] product ids best match
+ *   first, for the 'relevance' sort; without them 'relevance' sorts by product name
  * @returns {Promise<Array<import('mongoose').Types.ObjectId>>}
  */
-const orderedStockIds = async (query, sortBy, direction, skip, limit) => {
+const orderedStockIds = async (query, requestedSort, direction, skip, limit, rankIds = []) => {
   const pipeline = [{ $match: castIds(query) }];
+  const sortBy = requestedSort === 'relevance' && !rankIds.length ? 'product.name' : requestedSort;
 
-  if (sortBy === 'product.name' || sortBy === 'branch.name') {
+  if (sortBy === 'relevance') {
+    pipeline.push({ $addFields: { _sortKey: { $indexOfArray: [rankIds, '$product'] } } });
+  } else if (sortBy === 'product.name' || sortBy === 'branch.name') {
     const [ref] = sortBy.split('.');
     const from = ref === 'product' ? Product.collection.name : Branch.collection.name;
 
@@ -240,7 +238,7 @@ export const getAllStock = asyncHandler(async (req, res) => {
     outOfStock,
     page = 1,
     limit = PAGINATION.DEFAULT_LIMIT,
-    sortBy = 'product.name',
+    sortBy = 'relevance',
     sortOrder = 'asc'
   } = req.query;
 
@@ -267,8 +265,10 @@ export const getAllStock = asyncHandler(async (req, res) => {
     query.product = productId;
   }
 
+  let rankIds = [];
   if (search) {
-    restrictToProducts(query, await productIdsMatchingSearch(search));
+    rankIds = await productIdsMatchingSearch(search);
+    restrictToProducts(query, rankIds);
   }
 
   if (lowStock === 'true') {
@@ -291,7 +291,7 @@ export const getAllStock = asyncHandler(async (req, res) => {
   const direction = sortOrder === 'desc' ? -1 : 1;
 
   const [orderedIds, total] = await Promise.all([
-    orderedStockIds(query, sortField, direction, skip, limitNum),
+    orderedStockIds(query, sortField, direction, skip, limitNum, rankIds),
     Stock.countDocuments(query)
   ]);
 
@@ -329,7 +329,7 @@ export const getBranchStock = asyncHandler(async (req, res) => {
     lowStock,
     page = 1,
     limit = 50,
-    sortBy = 'product.name',
+    sortBy = 'relevance',
     sortOrder = 'asc'
   } = req.query;
 
@@ -373,8 +373,10 @@ export const getBranchStock = asyncHandler(async (req, res) => {
     restrictToProducts(query, products.map((p) => p._id));
   }
 
+  let rankIds = [];
   if (search) {
-    restrictToProducts(query, await productIdsMatchingSearch(search));
+    rankIds = await productIdsMatchingSearch(search);
+    restrictToProducts(query, rankIds);
   }
 
   const sortField = asEnum(sortBy, STOCK_SORT_FIELDS);
@@ -384,7 +386,7 @@ export const getBranchStock = asyncHandler(async (req, res) => {
   const direction = sortOrder === 'desc' ? -1 : 1;
 
   const [orderedIds, total] = await Promise.all([
-    orderedStockIds(query, sortField, direction, skip, limitNum),
+    orderedStockIds(query, sortField, direction, skip, limitNum, rankIds),
     Stock.countDocuments(query)
   ]);
 
