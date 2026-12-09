@@ -91,7 +91,10 @@ interface BarcodeScannerProps {
 }
 
 /**
- * Live camera barcode scanner, shared by the sales counter and the product form.
+ * Live camera barcode scanner, shared by the product form, quick scan, Add Stock
+ * and the sales counter. It only reads codes; turning a code into a product
+ * follows one rule everywhere (exact barcode, then SKU): GET /products/lookup
+ * online, lib/scanner/matchScannedCode offline.
  *
  * Uses the native `BarcodeDetector`, which is available in Chrome and on
  * Android but not in Safari or Firefox. Rather than shipping a ~200KB decoder
