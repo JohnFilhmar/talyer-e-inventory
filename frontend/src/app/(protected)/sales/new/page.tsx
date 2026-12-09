@@ -44,6 +44,7 @@ import {
 } from '@/types/sales';
 import type { Stock, StockProduct } from '@/types/stock';
 import { rankByQuery } from '@/lib/search/rankByQuery';
+import { matchScannedCode } from '@/lib/scanner/matchScannedCode';
 import type { CreateSalesOrderPayload } from '@/types/sales';
 import { resolveBranchId } from '@/types/auth';
 
@@ -334,15 +335,13 @@ export default function NewSalePage() {
   // picker. That list comes from the offline mirror when there is no
   // connection, so scanning keeps working offline — which is the point.
   const handleScan = useCallback((code: string) => {
-    const match = branchStock?.find(
-      (stock) =>
-        isStockProductPopulated(stock.product) &&
-        stock.product.barcode &&
-        stock.product.barcode.trim() === code
+    // Same rule as the server's /products/lookup: exact barcode, then SKU.
+    const match = matchScannedCode(branchStock ?? [], code, (stock) =>
+      isStockProductPopulated(stock.product) ? stock.product : null
     );
 
     if (!match || !isStockProductPopulated(match.product)) {
-      setScanFeedback(`No product at this branch has barcode ${code}.`);
+      setScanFeedback(`No product at this branch has barcode or SKU ${code}.`);
       return;
     }
 

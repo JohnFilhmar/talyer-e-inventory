@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 
 import { Check, ChevronDown, X } from 'lucide-react';
 import { buildVocabulary } from '@/lib/search/queryTerms';
 import { matchesQuery } from '@/lib/search/rankByQuery';
+import { useClickOutside } from '@/hooks/useClickOutside';
 
 /**
  * One selectable row. `label` is what the user types against and reads;
@@ -149,20 +150,7 @@ export const Combobox: React.FC<ComboboxProps> = ({
     [onChange, close]
   );
 
-  // Close on an outside click. Pointerdown rather than click so the menu closes
-  // before a click on something behind it lands.
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
-        close();
-      }
-    };
-
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [isOpen, close]);
+  useClickOutside(containerRef, isOpen, close);
 
   // Keep the highlighted row in view when navigating by keyboard.
   useEffect(() => {
