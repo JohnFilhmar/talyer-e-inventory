@@ -1209,33 +1209,43 @@ describe('Product API Tests', () => {
       expect(res.status).toBe(201);
     });
 
-    it('rejects an interior space, which would break the unique index', async () => {
-      // Stored trimmed and matched exactly, so "AB 123" and "AB123" would read
-      // alike to a human but be two different products.
-      const res = await create('ABC 12345');
-      expect(res.status).toBe(400);
-
-      // These routes use the `validate` middleware, whose envelope is a generic
-      // `message: 'Validation failed'` with the per-field text in `errors[]`.
-      // Reading `message` here asserts nothing about the barcode rule at all.
-      expect(barcodeErrors(res)).toMatch(/letters, numbers/i);
+    it('accepts any printable symbol Code 128 encodes, the backtick included', async () => {
+      const res = await create('AB`12#$%&*=~');
+      expect(res.status).toBe(201);
+      expect(res.body.data.barcode).toBe('AB`12#$%&*=~');
     });
 
-    it('rejects punctuation outside the allowed set', async () => {
-      const res = await create('ABC#12345');
-      expect(res.status).toBe(400);
-      expect(barcodeErrors(res)).toMatch(/letters, numbers/i);
+    it('accepts an interior space, which Code 39 and Code 128 both encode', async () => {
+      const res = await create('ABC 12345');
+      expect(res.status).toBe(201);
+      expect(res.body.data.barcode).toBe('ABC 12345');
+    });
+
+    it('accepts text beyond ASCII, as a QR code can carry', async () => {
+      const res = await create('Ñandú-№5');
+      expect(res.status).toBe(201);
+    });
+
+    it('rejects control and invisible characters, which would make look-alike codes', async () => {
+      for (const barcode of ['AB\u0007CD', 'AB​CD']) {
+        const res = await create(barcode);
+        expect(res.status).toBe(400);
+        // These routes use the `validate` middleware, whose envelope is a generic
+        // `message: 'Validation failed'` with the per-field text in `errors[]`.
+        expect(barcodeErrors(res)).toMatch(/control or invisible/i);
+      }
     });
 
     // No minimum since shop labels shorter than an EAN-8 were refused with a
-    // bare 400 the form never warned about; the 20-character maximum stays.
+    // bare 400 the form never warned about. The maximum fits long Code 128 and QR values.
     it('accepts short codes and still enforces the maximum length', async () => {
       const short = await create('ABC123');
       expect(short.status).toBe(201);
 
-      const long = await create('123456789012345678901');
+      expect((await create('9'.repeat(128))).status).toBe(201);
+      const long = await create('8'.repeat(129));
       expect(long.status).toBe(400);
-      expect(barcodeErrors(long)).toMatch(/cannot exceed 20/i);
+      expect(barcodeErrors(long)).toMatch(/cannot exceed 128/i);
     });
 
     it('still allows a barcode to be cleared', async () => {
@@ -1270,18 +1280,21 @@ describe('Product API Tests', () => {
       expect(res.body.data.barcode).toBe('STP-10W40-900ML');
     });
 
-    it('rejects a bad character set on update too', async () => {
+    it('applies the same rule on update: symbols in, control characters out', async () => {
       const product = await createTestProduct({
         name: 'No barcode yet',
         category: testCategory._id
       });
+      const update = (barcode) =>
+        request(app)
+          .put(`/api/products/${product._id}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ barcode });
 
-      const res = await request(app)
-        .put(`/api/products/${product._id}`)
-        .set('Authorization', `Bearer ${adminToken}`)
-        .send({ barcode: 'ABC 12345' });
-
-      expect(res.status).toBe(400);
+      expect((await update('ABC`12 345')).status).toBe(200);
+      const bad = await update('ABC\u001D12345');
+      expect(bad.status).toBe(400);
+      expect(barcodeErrors(bad)).toMatch(/control or invisible/i);
     });
   });
 

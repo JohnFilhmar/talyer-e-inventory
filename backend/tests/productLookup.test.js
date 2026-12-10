@@ -86,6 +86,16 @@ describe('GET /api/products/lookup', () => {
     expect(res.body.data.matchedBy).toBe('sku');
   });
 
+  it('finds a long barcode with spaces and symbols exactly as stored', async () => {
+    const { token } = await createTestAdmin();
+    const code = `SLK 40\`#&+${'7'.repeat(110)}`;
+    await Product.updateOne({ _id: product._id }, { barcode: code });
+
+    const res = await lookup(token, code);
+    expect(res.status).toBe(200);
+    expect(res.body.data.product.barcode).toBe(code);
+  });
+
   it('says so when only an archived product has the code', async () => {
     const { token } = await createTestAdmin();
     await Product.updateOne({ _id: product._id }, { isActive: false });
