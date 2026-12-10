@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, CameraOff, Flashlight, SwitchCamera, X, ZoomIn } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { chooseFormats, createReadConsensus } from '@/lib/scanner/readConsensus';
+import { cleanScannedCode } from '@/lib/scanner/barcodeRules';
 
 /**
  * Minimal shape of the native BarcodeDetector API. It is not in lib.dom yet,
@@ -266,8 +267,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
       }
 
       try {
-        // Only the symbologies the shop scans: a detector allowed every format
-        // reads stray stripes as ITF or Codabar codes.
+        // Every symbology this device can decode (see SCAN_FORMATS).
         const supported = await window.BarcodeDetector.getSupportedFormats?.().catch(() => undefined);
         const formats = chooseFormats(supported);
         detectorRef.current = new window.BarcodeDetector(formats ? { formats } : undefined);
@@ -443,7 +443,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           );
         }
 
-        const read = first.rawValue?.trim();
+        const read = cleanScannedCode(first.rawValue ?? '');
         if (!read) return;
         const value = consensusRef.current.push(read);
         if (!value) return;

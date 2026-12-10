@@ -1,10 +1,25 @@
 /**
- * Symbologies the scanner asks the detector for: retail EAN/UPC on product
- * packaging, Code 128 and Code 39 for shop-printed labels, and QR. ITF, Codabar
- * and Code 93 are left out because a detector allowed to report them turns
- * stray stripes (cardboard edges, printed text) into plausible codes.
+ * Symbologies the scanner asks the detector for: every format the
+ * BarcodeDetector API defines, 1D and 2D, so any code printed on a part, box or
+ * shop label is read. ITF and Codabar were once left out because a detector
+ * allowed them turned stray stripes into plausible codes; the multi-frame
+ * consensus below now refuses such one-off reads instead.
  */
-export const SCAN_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'qr_code'] as const;
+export const SCAN_FORMATS = [
+  'aztec',
+  'codabar',
+  'code_128',
+  'code_39',
+  'code_93',
+  'data_matrix',
+  'ean_13',
+  'ean_8',
+  'itf',
+  'pdf417',
+  'qr_code',
+  'upc_a',
+  'upc_e',
+] as const;
 
 /** Identical reads in a row a value needs before it is accepted. */
 export const REQUIRED_READS = 3;

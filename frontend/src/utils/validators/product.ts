@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { BARCODE_FORBIDDEN, BARCODE_MAX_LENGTH } from '@/lib/scanner/barcodeRules';
 
 /**
  * SKU validation regex
@@ -8,19 +9,17 @@ import { z } from 'zod';
 const skuRegex = /^[A-Z0-9-]+$/;
 
 /**
- * Barcode validation regex.
- *
- * Alphanumeric, not digits-only: EAN-13 and UPC-A are numeric, but Code 39 and
- * Code 128 — which the scanner reads and which manufacturers use on parts —
- * encode letters too. A digits-only rule rejected those outright.
- *
- * The punctuation allowed here (`. _ / + -`) is the subset of Code 39's symbol
- * set that shows up in real part numbers. Spaces are deliberately excluded:
- * a barcode is trimmed before storage and matched against a unique index, so
- * an interior space would create two codes that read identically but are
- * stored differently.
+ * Barcode field, shared by create and update. Any printable text up to
+ * BARCODE_MAX_LENGTH: Code 128 encodes every printable ASCII character and QR
+ * carries any text. Only control and invisible characters are refused; see
+ * lib/scanner/barcodeRules.ts, which mirrors the API's rule.
  */
-const barcodeRegex = /^[A-Za-z0-9._\/+-]+$/;
+const barcodeField = z
+  .string()
+  .max(BARCODE_MAX_LENGTH, `Barcode must not exceed ${BARCODE_MAX_LENGTH} characters`)
+  .refine((value) => !BARCODE_FORBIDDEN.test(value), 'Barcode cannot contain control or invisible characters')
+  .optional()
+  .or(z.literal(''));
 
 /**
  * Units a specification measurement may use, mirroring `SPEC_UNITS` in
@@ -137,14 +136,7 @@ const baseProductFields = {
   sellingPrice: z
     .number()
     .min(0, 'Selling price cannot be negative'),
-  barcode: z
-    .string()
-    // 20, not 50: the API rejects anything longer, so a higher bound here only
-    // let the form accept a value the save would then refuse.
-    .max(20, 'Barcode must not exceed 20 characters')
-    .regex(barcodeRegex, 'Barcode may contain only letters, numbers and - . _ / +')
-    .optional()
-    .or(z.literal('')),
+  barcode: barcodeField,
   specifications: productSpecificationsSchema.optional(),
   tags: z
     .array(z.string().max(50, 'Tag must not exceed 50 characters'))
@@ -211,14 +203,7 @@ export const updateProductSchema = z.object({
     .number()
     .min(0, 'Selling price cannot be negative')
     .optional(),
-  barcode: z
-    .string()
-    // 20, not 50: the API rejects anything longer, so a higher bound here only
-    // let the form accept a value the save would then refuse.
-    .max(20, 'Barcode must not exceed 20 characters')
-    .regex(barcodeRegex, 'Barcode may contain only letters, numbers and - . _ / +')
-    .optional()
-    .or(z.literal('')),
+  barcode: barcodeField,
   specifications: productSpecificationsSchema.optional(),
   tags: z
     .array(z.string().max(50, 'Tag must not exceed 50 characters'))

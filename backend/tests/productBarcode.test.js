@@ -46,10 +46,16 @@ describe('product barcode rule', () => {
     expect(res.body.data.barcode).toBe(barcode);
   });
 
+  it.each(['SLK 40', 'https://slick.ph/p/1', 'SLK`40', 'A'.repeat(21)])('accepts the code %s that the old rule refused', async (barcode) => {
+    const res = await create(barcode);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.barcode).toBe(barcode);
+  });
+
   it.each([
-    ['a space', 'SLK 40', 'letters, numbers'],
-    ['a colon (a QR code URL)', 'https://slick.ph/p/1', 'letters, numbers'],
-    ['21 characters', 'A'.repeat(21), 'cannot exceed 20'],
+    ['a tab', 'SLK\t40', 'control or invisible'],
+    ['129 characters', 'A'.repeat(129), 'cannot exceed 128'],
   ])('rejects a code with %s, saying why', async (_label, barcode, message) => {
     const res = await create(barcode);
 

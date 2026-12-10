@@ -32,16 +32,16 @@ import {
 import { uploadSingleImage, processImage, handleUploadError } from '../middleware/imageUpload.js';
 import { USER_ROLES, SPEC_UNITS } from '../config/constants.js';
 
-// Barcodes are alphanumeric, not digits-only: EAN-13 and UPC-A are numeric, but
-// Code 39 and Code 128 — which the scanner reads and which manufacturers print
-// on parts — encode letters. The punctuation allowed is the subset of Code 39's
-// symbol set that appears in real part numbers; spaces are excluded because a
-// barcode is trimmed before storage and matched against a unique index, so an
-// interior space would create two codes that read alike but store differently.
+// A barcode may hold anything a symbology can encode: Code 128 covers all of
+// printable ASCII (backtick, #, spaces and the rest) and QR carries any text.
+// Only control and invisible characters are refused, since they would let two
+// codes that look identical be stored as different values. Long enough for a
+// long Code 128 or QR value; the lookup route takes the same maximum.
 //
 // Enforced here as well as in the frontend schema: the client can be bypassed,
 // and the model itself carries no charset rule.
-const BARCODE_PATTERN = /^[A-Za-z0-9._\/+-]+$/;
+const BARCODE_FORBIDDEN = /[\p{Cc}\p{Cf}]/u;
+const BARCODE_MAX_LENGTH = 128;
 
 // Specification measurements and units, shared by create and update. The model
 // enforces the same enums, but a schema error reaches a client as a 400 only
@@ -145,13 +145,13 @@ const createProductValidation = [
     // normalised to absent in the model so they never collide in the unique index.
     .optional({ values: 'falsy' })
     .trim()
-    .custom((value) => value === '' || BARCODE_PATTERN.test(value))
-    .withMessage('Barcode may contain only letters, numbers and - . _ / +')
+    .custom((value) => !BARCODE_FORBIDDEN.test(value))
+    .withMessage('Barcode cannot contain control or invisible characters')
     // No minimum: shop-printed Code 39 / Code 128 labels can be shorter than
     // the 8 digits of an EAN-8, and the form never enforced one, so a short
     // alphanumeric label passed the form and was refused here with a bare 400.
-    .custom((value) => value === '' || value.length <= 20)
-    .withMessage('Barcode cannot exceed 20 characters'),
+    .isLength({ max: BARCODE_MAX_LENGTH })
+    .withMessage(`Barcode cannot exceed ${BARCODE_MAX_LENGTH} characters`),
   
   body('images')
     .optional()
@@ -248,13 +248,13 @@ const updateProductValidation = [
     // normalised to absent in the model so they never collide in the unique index.
     .optional({ values: 'falsy' })
     .trim()
-    .custom((value) => value === '' || BARCODE_PATTERN.test(value))
-    .withMessage('Barcode may contain only letters, numbers and - . _ / +')
+    .custom((value) => !BARCODE_FORBIDDEN.test(value))
+    .withMessage('Barcode cannot contain control or invisible characters')
     // No minimum: shop-printed Code 39 / Code 128 labels can be shorter than
     // the 8 digits of an EAN-8, and the form never enforced one, so a short
     // alphanumeric label passed the form and was refused here with a bare 400.
-    .custom((value) => value === '' || value.length <= 20)
-    .withMessage('Barcode cannot exceed 20 characters'),
+    .isLength({ max: BARCODE_MAX_LENGTH })
+    .withMessage(`Barcode cannot exceed ${BARCODE_MAX_LENGTH} characters`),
   
   body('images')
     .optional()
@@ -369,8 +369,8 @@ router.get(
     query('code')
       .isString()
       .trim()
-      .isLength({ min: 1, max: 64 })
-      .withMessage('Scan or type a barcode or SKU (at most 64 characters)')
+      .isLength({ min: 1, max: BARCODE_MAX_LENGTH })
+      .withMessage(`Scan or type a barcode or SKU (at most ${BARCODE_MAX_LENGTH} characters)`)
   ],
   validate,
   lookupProduct

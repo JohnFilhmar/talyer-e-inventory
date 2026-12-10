@@ -43,8 +43,14 @@ describe('createReadConsensus', () => {
 });
 
 describe('chooseFormats', () => {
-  it('requests our formats that the device supports', () => {
-    expect(chooseFormats(['ean_13', 'itf', 'codabar', 'qr_code'])).toEqual(['ean_13', 'qr_code']);
+  it('requests every known format the device supports, ignoring unknown ones', () => {
+    expect(chooseFormats(['ean_13', 'itf', 'codabar', 'qr_code', 'data_matrix', 'unknown'])).toEqual([
+      'codabar',
+      'data_matrix',
+      'ean_13',
+      'itf',
+      'qr_code',
+    ]);
   });
 
   it('requests all of ours when the device does not list its formats', () => {
@@ -52,6 +58,6 @@ describe('chooseFormats', () => {
   });
 
   it('falls back to the detector defaults when none of ours is supported', () => {
-    expect(chooseFormats(['aztec'])).toBeUndefined();
+    expect(chooseFormats(['unknown'])).toBeUndefined();
   });
 });
