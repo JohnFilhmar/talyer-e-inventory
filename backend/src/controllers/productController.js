@@ -623,6 +623,9 @@ export const restoreProduct = asyncHandler(async (req, res) => {
 
 import { deleteImageFile, getFilenameFromUrl } from '../middleware/imageUpload.js';
 
+/** A client upload id: a UUID, or any 8-64 letters, digits and hyphens. */
+const CLIENT_UPLOAD_ID = /^[A-Za-z0-9-]{8,64}$/;
+
 /**
  * @desc    Add product image (via file upload)
  * @route   POST /api/products/:id/images
@@ -631,11 +634,16 @@ import { deleteImageFile, getFilenameFromUrl } from '../middleware/imageUpload.j
  */
 export const addProductImage = asyncHandler(async (req, res) => {
   const { id } = req.params;
-  const { isPrimary } = req.body;
+  const { isPrimary, clientUploadId } = req.body;
 
   // Check if image was processed (from uploadSingleImage + processImage middleware)
   if (!req.processedImage) {
     return ApiResponse.error(res, 400, 'Image file is required');
+  }
+
+  if (clientUploadId !== undefined && !CLIENT_UPLOAD_ID.test(String(clientUploadId))) {
+    deleteImageFile(req.processedImage.filename);
+    return ApiResponse.error(res, 400, 'clientUploadId must be 8-64 letters, digits or hyphens');
   }
 
   const product = await Product.findById(id);
@@ -644,6 +652,14 @@ export const addProductImage = asyncHandler(async (req, res) => {
     // Clean up uploaded file if product not found
     deleteImageFile(req.processedImage.filename);
     return ApiResponse.error(res, 404, 'Product not found');
+  }
+
+  // A retry of an upload that already landed: keep the first copy, drop this one.
+  if (clientUploadId && product.images.some((img) => img.clientUploadId === clientUploadId)) {
+    deleteImageFile(req.processedImage.filename);
+    await product.populate('category', 'name code color');
+    await product.populate('motorcycleModels', MOTORCYCLE_MODEL_SELECT);
+    return ApiResponse.success(res, 200, 'Image already uploaded', product);
   }
 
   // If setting as primary, remove primary flag from others
@@ -658,6 +674,7 @@ export const addProductImage = asyncHandler(async (req, res) => {
   product.images.push({
     url: req.processedImage.url,
     isPrimary: shouldBePrimary || product.images.length === 0, // First image is primary by default
+    ...(clientUploadId && { clientUploadId }),
   });
 
   await product.save();

@@ -1,6 +1,5 @@
 import { validationResult } from 'express-validator';
 import ApiResponse from '../utils/apiResponse.js';
-import logger from '../utils/logger.js';
 
 /**
  * Middleware to validate request data
@@ -20,11 +19,7 @@ const validate = (req, res, next) => {
       message: err.msg
     }));
 
-    // pino-http records only "400"; this line records which rules failed, so a
-    // rejection can be explained from the logs. Field names and rule messages
-    // only, never the submitted values, for the reason above.
-    logger.warn({ reqId: req.id, errors: formattedErrors }, 'validation failed');
-
+    // Logged by ApiResponse.error with the failed rules, never the values.
     return ApiResponse.error(
       res,
       400,

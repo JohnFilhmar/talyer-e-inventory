@@ -86,7 +86,11 @@ const productSchema = new mongoose.Schema(
       isPrimary: {
         type: Boolean,
         default: false
-      }
+      },
+      // Set by the client per upload attempt. A phone on a weak link can lose
+      // the reply after the image is saved; this lets it find that image, and
+      // lets a retry of the same upload return it instead of adding a copy.
+      clientUploadId: String
     }],
     // Measurements carry their own unit. A missing unit means the default the
     // UI always assumed (kg, cm), so products saved before units existed read
