@@ -24,6 +24,7 @@ import {
   AddStockModal,
   StockHistoryModal,
 } from '@/components/stock';
+import { toRestockPayload } from '@/lib/stock/restockPayload';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { Pagination, Spinner } from '@/components/ui';
@@ -260,18 +261,7 @@ function StockPageContent() {
   }, [adjustMutation]);
 
   const handleAddStock = useCallback(async (data: CreateStockFormData) => {
-    await addStockMutation.mutateAsync({
-      product: data.product,
-      branch: data.branch,
-      quantity: data.quantity,
-      // The API refuses a cost price from anyone but an admin.
-      ...(showAdminActions && { costPrice: data.costPrice }),
-      sellingPrice: data.sellingPrice,
-      reorderPoint: data.reorderPoint,
-      reorderQuantity: data.reorderQuantity,
-      supplier: data.supplier || undefined,
-      location: data.location || undefined,
-    });
+    await addStockMutation.mutateAsync(toRestockPayload(data, showAdminActions));
     setShowAddStock(false);
   }, [addStockMutation, showAdminActions]);
 

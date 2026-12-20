@@ -31,6 +31,7 @@ import { Alert } from '@/components/ui/Alert';
 import { calculateProfitMargin, isPopulatedCategory } from '@/types/product';
 import { MotorcycleModelBadges } from '@/components/motorcycle-models';
 import { AdjustStockModal, type AdjustableStock } from '@/components/stock';
+import { AddStockToBranch } from '@/components/products/AddStockToBranch';
 import { useAdjustStockById } from '@/hooks/useStock';
 import type { ProductBranchStockRow } from '@/types/stock';
 import type { AdjustStockFormData } from '@/utils/validators/stock';
@@ -464,6 +465,7 @@ export default function ProductDetailPage() {
         <div className="mt-8">
           <ProductBranchStock
             productId={productId}
+            headerAction={<AddStockToBranch product={product} />}
             onAdjust={(row: ProductBranchStockRow, direction) =>
               setAdjusting({
                 stock: {
