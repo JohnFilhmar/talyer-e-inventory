@@ -13,6 +13,8 @@ export interface ProductImage {
   _id: string;
   url: string;
   isPrimary: boolean;
+  /** The id the uploading client sent; used to recognise its own upload. */
+  clientUploadId?: string;
 }
 
 /**

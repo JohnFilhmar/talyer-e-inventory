@@ -1498,6 +1498,54 @@ describe('POST /api/products/:id/images', () => {
       .jpeg()
       .toBuffer();
 
+  describe('clientUploadId', () => {
+    const upload = async (token, productId, clientUploadId) =>
+      request(app)
+        .post(`/api/products/${productId}/images`)
+        .set('Authorization', `Bearer ${token}`)
+        .field('clientUploadId', clientUploadId)
+        .attach('image', await jpeg(), 'part.jpg');
+
+    it('stores the id, and a repeat of the same upload adds nothing', async () => {
+      const admin = await createTestAdmin();
+      const category = await Category.create({ name: 'Imaging', code: 'IMG' });
+      const product = await createTestProduct({ name: 'Retried', category: category._id });
+      const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+      const first = await upload(admin.token, product._id, id);
+      expect(first.statusCode).toBe(201);
+      // The phone retries after its connection dropped on the first reply.
+      const again = await upload(admin.token, product._id, id);
+      expect(again.statusCode).toBe(200);
+
+      const images = (await Product.findById(product._id)).images;
+      expect(images).toHaveLength(1);
+      expect(images[0].clientUploadId).toBe(id);
+      expect(again.body.data.images.map((image) => image.url)).toEqual([images[0].url]);
+    });
+
+    it('adds a second image for a different id', async () => {
+      const admin = await createTestAdmin();
+      const category = await Category.create({ name: 'Imaging', code: 'IMG' });
+      const product = await createTestProduct({ name: 'Two shots', category: category._id });
+
+      await upload(admin.token, product._id, 'aaaaaaaa-1111-4111-8111-111111111111');
+      await upload(admin.token, product._id, 'bbbbbbbb-2222-4222-8222-222222222222');
+
+      expect((await Product.findById(product._id)).images).toHaveLength(2);
+    });
+
+    it('refuses a malformed id', async () => {
+      const admin = await createTestAdmin();
+      const category = await Category.create({ name: 'Imaging', code: 'IMG' });
+      const product = await createTestProduct({ name: 'Odd id', category: category._id });
+
+      const res = await upload(admin.token, product._id, 'not a valid id!');
+      expect(res.statusCode).toBe(400);
+      expect((await Product.findById(product._id)).images).toHaveLength(0);
+    });
+  });
+
   it('accepts an upload from an admin and appends the image', async () => {
     const admin = await createTestAdmin();
     const category = await Category.create({ name: 'Imaging', code: 'IMG' });

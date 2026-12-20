@@ -1,4 +1,4 @@
-import apiClient from '@/lib/apiClient';
+import apiClient, { isNetworkError } from '@/lib/apiClient';
 import { downscaleImage } from '@/lib/imageDownscale';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import type {
@@ -21,6 +21,21 @@ import type {
  * dipped below ~1.6 Mbit/s.
  */
 const UPLOAD_TIMEOUT_MS = 60000;
+
+/**
+ * One upload id per photo, reused when the same File is sent again. The server
+ * keeps the first image for an id and answers a repeat with it, so a retry of a
+ * photo whose first attempt landed unnoticed cannot add a second copy.
+ */
+const uploadIds = new WeakMap<File, string>();
+
+const uploadIdFor = (file: File): string => {
+  const existing = uploadIds.get(file);
+  if (existing) return existing;
+  const id = crypto.randomUUID();
+  uploadIds.set(file, id);
+  return id;
+};
 
 /**
  * Product service
@@ -169,26 +184,41 @@ export const productService = {
     // request timeout on mobile upstream. The server still resizes and
     // re-encodes; this only stops the wasted bytes crossing the wire.
     const upload = await downscaleImage(file);
+    const clientUploadId = uploadIdFor(file);
 
     const formData = new FormData();
     formData.append('image', upload);
     formData.append('isPrimary', String(isPrimary));
+    formData.append('clientUploadId', clientUploadId);
 
-    const { data } = await apiClient.post<ApiResponse<ProductImage>>(
-      `/products/${productId}/images`,
-      formData,
-      {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-        // The client's 15s default is sized for JSON calls. An upload is a
-        // sustained transfer whose duration depends on the connection, and the
-        // shop runs on mobile data — this is the backstop for the case where
-        // downscaling was skipped (an unsupported browser) or the link is very
-        // slow, not the primary fix.
-        timeout: UPLOAD_TIMEOUT_MS,
-      }
-    );
+    let data: ApiResponse<ProductImage>;
+    try {
+      ({ data } = await apiClient.post<ApiResponse<ProductImage>>(
+        `/products/${productId}/images`,
+        formData,
+        {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+          // The client's 15s default is sized for JSON calls. An upload is a
+          // sustained transfer whose duration depends on the connection, and the
+          // shop runs on mobile data. This is the backstop for the case where
+          // downscaling was skipped (an unsupported browser) or the link is very
+          // slow, not the primary fix.
+          timeout: UPLOAD_TIMEOUT_MS,
+        }
+      ));
+    } catch (cause) {
+      // On a weak link the phone can give up after the server has saved the
+      // image. Before reporting a failure, ask whether this upload landed.
+      if (!isNetworkError(cause)) throw cause;
+      const landed = await productService
+        .getById(productId)
+        .then((product) => product.images.find((image) => image.clientUploadId === clientUploadId))
+        .catch(() => undefined);
+      if (landed) return landed;
+      throw cause;
+    }
 
     if (!data.success || !data.data) {
       throw new Error(data.message ?? 'Failed to upload image');
