@@ -1,3 +1,14 @@
+import logger from './logger.js';
+
+/**
+ * The part of a detailed error that is safe to log: which field, which code,
+ * which rule. Anything else an entry carries (ids, names) stays in the reply.
+ */
+const loggable = (entry) =>
+  entry && typeof entry === 'object'
+    ? { field: entry.field, code: entry.code, message: entry.message }
+    : { message: String(entry) };
+
 class ApiResponse {
   /**
    * Send success response
@@ -29,6 +40,21 @@ class ApiResponse {
    * @param {Array} errors - Array of detailed errors
    */
   static error(res, statusCode = 500, message = 'An error occurred', errors = []) {
+    // pino-http records only the status code, so a refusal could not be
+    // explained from the logs. Log 4xx replies with their reason: the message
+    // and each detail's field, code and rule, never the submitted values.
+    if (statusCode >= 400 && statusCode < 500) {
+      logger.warn(
+        {
+          reqId: res.req?.id,
+          status: statusCode,
+          reason: message,
+          ...(errors.length > 0 && { errors: errors.map(loggable) }),
+        },
+        'request refused'
+      );
+    }
+
     const response = {
       success: false,
       message,
