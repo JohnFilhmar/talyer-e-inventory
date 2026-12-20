@@ -18,9 +18,14 @@ import {
   isPopulatedStockBranch,
 } from '@/types/stock';
 
+/** The stock fields the form reads: any full Stock row qualifies. */
+export type AdjustableStock = Pick<Stock, '_id' | 'product' | 'branch' | 'quantity'>;
+
 interface AdjustStockModalProps {
   isOpen: boolean;
-  stock: Stock | null;
+  stock: AdjustableStock | null;
+  /** Starting adjustment: 1 opens as an increase, -1 as a decrease. Default 0. */
+  initialQuantity?: number;
   onClose: () => void;
   onAdjust: (stockId: string, data: AdjustStockFormData) => Promise<void>;
   isLoading?: boolean;
@@ -36,6 +41,7 @@ interface AdjustStockModalProps {
 export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   isOpen,
   stock,
+  initialQuantity = 0,
   onClose,
   onAdjust,
   isLoading = false,
@@ -66,13 +72,13 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
   useEffect(() => {
     if (isOpen && stock) {
       reset({
-        quantity: 0,
+        quantity: initialQuantity,
         reason: 'inventory_count',
         notes: '',
       });
       setSubmitError(null);
     }
-  }, [isOpen, stock, reset]);
+  }, [isOpen, stock, initialQuantity, reset]);
 
   const quantity = watch('quantity');
   const currentQty = stock?.quantity ?? 0;

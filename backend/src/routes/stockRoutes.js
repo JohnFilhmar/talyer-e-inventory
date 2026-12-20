@@ -17,6 +17,7 @@ import {
   enumRule,
   boolRule,
   textRule,
+  numberRule,
   paginationRules,
   dateRangeRules,
 } from '../utils/queryRules.js';
@@ -117,6 +118,12 @@ const listStockValidation = [
   // productModel. textRule trims, caps the length and rejects a repeated
   // parameter, which Express would otherwise hand over as an array.
   textRule('search'),
+  // The product list's filters (listProductsValidation in productRoutes.js).
+  idRule('category'),
+  textRule('brand'),
+  textRule('motorcycleModel', 1000),
+  numberRule('minPrice'),
+  numberRule('maxPrice'),
   boolRule('lowStock'),
   boolRule('outOfStock'),
   ...paginationRules()

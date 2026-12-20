@@ -1,14 +1,11 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Filter, X } from 'lucide-react';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
-import { Combobox, type ComboboxOption } from '@/components/ui/Combobox';
-import { useActiveCategories } from '@/hooks/useCategories';
-import { useActiveMotorcycleModels, groupByMake } from '@/hooks/useMotorcycleModels';
-import { motorcycleModelLabel } from '@/types/motorcycleModel';
 import type { ProductListParams } from '@/types/product';
+import { ProductAttributeFilters } from './ProductAttributeFilters';
 
 interface ProductFiltersProps {
   filters: ProductListParams;
@@ -32,10 +29,6 @@ interface LocalFilters {
   sortOrder: string;
 }
 
-/** Splits the comma-joined filter value into ids, tolerating an empty string. */
-const splitIds = (value: string): string[] =>
-  value ? value.split(',').filter(Boolean) : [];
-
 /**
  * ProductFilters component
  * 
@@ -47,14 +40,6 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
   onReset,
   allowCostSort = false,
 }) => {
-  const { data: categories, isLoading: categoriesLoading } = useActiveCategories();
-  const { data: motorcycleModels, isLoading: motorcycleModelsLoading } =
-    useActiveMotorcycleModels();
-
-  const categoryOptions = useMemo<ComboboxOption[]>(
-    () => (categories ?? []).map((cat) => ({ value: cat._id, label: cat.name })),
-    [categories]
-  );
   
   // Local state for all filter inputs (for immediate UI feedback)
   const [localFilters, setLocalFilters] = useState<LocalFilters>({
@@ -158,35 +143,6 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
     onReset?.();
   }, [onReset]);
 
-  // Adding and removing a motorcycle both go through the same debounced path
-  // as every other filter, so a burst of picks results in one refetch rather
-  // than one per chip.
-  const selectedMotorcycleIds = splitIds(localFilters.motorcycleModel);
-
-  // Already-picked motorcycles drop out of the list, so the same filter cannot
-  // be added twice. Grouped by make and pre-sorted for the combobox headings.
-  const motorcycleOptions: ComboboxOption[] = groupByMake(
-    (motorcycleModels ?? []).filter((m) => !selectedMotorcycleIds.includes(m._id))
-  ).flatMap(({ make, models }) =>
-    models.map((motorcycleModel) => ({
-      value: motorcycleModel._id,
-      label: motorcycleModelLabel(motorcycleModel),
-      group: make,
-    }))
-  );
-
-  const handleMotorcycleAdd = useCallback((id: string) => {
-    if (!id) return;
-    const current = splitIds(localFilters.motorcycleModel);
-    if (current.includes(id)) return;
-    handleLocalChange('motorcycleModel', [...current, id].join(','));
-  }, [localFilters.motorcycleModel, handleLocalChange]);
-
-  const handleMotorcycleRemove = useCallback((id: string) => {
-    const current = splitIds(localFilters.motorcycleModel);
-    handleLocalChange('motorcycleModel', current.filter((v) => v !== id).join(','));
-  }, [localFilters.motorcycleModel, handleLocalChange]);
-
   // Cleanup timer on unmount
   useEffect(() => {
     return () => {
@@ -241,69 +197,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
           </div>
         </div>
 
-        {/* Category */}
-        <div>
-          <Combobox
-            options={categoryOptions}
-            value={localFilters.category}
-            onChange={(next) => handleLocalChange('category', next)}
-            isLoading={categoriesLoading}
-            placeholder="All categories"
-            emptyOptionLabel="All categories"
-          />
-        </div>
-
-        {/* Brand */}
-        <div>
-          <Input
-            placeholder="Brand"
-            value={localFilters.brand}
-            onChange={(e) => handleLocalChange('brand', e.target.value)}
-          />
-        </div>
-
-        {/* Motorcycle models — multi-select. Products matching ANY of the
-            picked motorcycles are shown: a customer with two bikes wants the
-            parts for either, not only those fitting both. */}
-        <div className="sm:col-span-2">
-          {/* Always holds '' — an "add" control, not a bound single value.
-              The real state is the chip list below. */}
-          <Combobox
-            options={motorcycleOptions}
-            value=""
-            onChange={handleMotorcycleAdd}
-            isLoading={motorcycleModelsLoading}
-            placeholder="Search a motorcycle to filter by..."
-          />
-
-          {selectedMotorcycleIds.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {selectedMotorcycleIds.map((id) => {
-                const motorcycleModel = motorcycleModels?.find((m) => m._id === id);
-                const text = motorcycleModel
-                  ? motorcycleModelLabel(motorcycleModel)
-                  : 'Unknown motorcycle';
-
-                return (
-                  <span
-                    key={id}
-                    className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded text-xs"
-                  >
-                    {text}
-                    <button
-                      type="button"
-                      onClick={() => handleMotorcycleRemove(id)}
-                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
-                      aria-label={`Remove ${text} filter`}
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                );
-              })}
-            </div>
-          )}
-        </div>
+        {/* Category, brand, motorcycles and price, shared with the stock list. */}
+        <ProductAttributeFilters values={localFilters} onChange={handleLocalChange} />
 
         {/* Status */}
         <div>
@@ -319,25 +214,6 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
             <option value="false">Archived only</option>
             <option value="">Active + archived</option>
           </select>
-        </div>
-
-        {/* Price Range */}
-        <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            placeholder="Min price"
-            value={localFilters.minPrice}
-            onChange={(e) => handleLocalChange('minPrice', e.target.value)}
-            min={0}
-          />
-          <span className="text-gray-400">-</span>
-          <Input
-            type="number"
-            placeholder="Max price"
-            value={localFilters.maxPrice}
-            onChange={(e) => handleLocalChange('maxPrice', e.target.value)}
-            min={0}
-          />
         </div>
 
         {/* Sort */}

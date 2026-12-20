@@ -1,8 +1,8 @@
 export { StockStatsCards } from './StockStatsCards';
-export { StockFilters } from './StockFilters';
+export { StockFilters, type StockTypedFilters } from './StockFilters';
 export { StockTable } from './StockTable';
 export { RestockModal } from './RestockModal';
-export { AdjustStockModal } from './AdjustStockModal';
+export { AdjustStockModal, type AdjustableStock } from './AdjustStockModal';
 export { AddStockModal } from './AddStockModal';
 export { TransferList } from './TransferList';
 export { CreateTransferModal } from './CreateTransferModal';
