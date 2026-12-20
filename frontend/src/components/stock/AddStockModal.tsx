@@ -33,6 +33,11 @@ interface AddStockModalProps {
    * refuses a cost price from anyone else.
    */
   canSetCost?: boolean;
+  /**
+   * Locks the form to this product, as the product page's Add Stock to Branch
+   * does: no product search, scanner or Change. Mount the modal when opening it.
+   */
+  product?: SelectedProduct;
 }
 
 /**
@@ -60,10 +65,11 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
   isLoading = false,
   error,
   canSetCost = false,
+  product,
 }) => {
   // Product search state
   const [productSearch, setProductSearch] = useState('');
-  const [selectedProduct, setSelectedProduct] = useState<SelectedProduct | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<SelectedProduct | null>(product ?? null);
   const [showProductDropdown, setShowProductDropdown] = useState(false);
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanFeedback, setScanFeedback] = useState<string | null>(null);
@@ -96,11 +102,11 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
   } = useForm<CreateStockFormData>({
     resolver: zodResolver(createStockSchema),
     defaultValues: {
-      product: '',
+      product: product?._id ?? '',
       branch: '',
       quantity: 1,
       costPrice: 0,
-      sellingPrice: 0,
+      sellingPrice: product?.sellingPrice ?? 0,
       reorderPoint: 10,
       reorderQuantity: 20,
       supplier: '',
@@ -134,11 +140,11 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
     if (!isOpen) {
       reset();
       setProductSearch('');
-      setSelectedProduct(null);
+      setSelectedProduct(product ?? null);
       setShowProductDropdown(false);
       closeScanner();
     }
-  }, [isOpen, reset, closeScanner]);
+  }, [isOpen, reset, closeScanner, product]);
 
   // Handle product selection
   const handleSelectProduct = (product: SelectedProduct) => {
@@ -222,16 +228,18 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
                     </p>
                     <p className="text-sm text-gray-500">SKU: {selectedProduct.sku}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedProduct(null);
-                      setValue('product', '');
-                    }}
-                    className="text-sm text-red-600 hover:text-red-700"
-                  >
-                    Change
-                  </button>
+                  {!product && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedProduct(null);
+                        setValue('product', '');
+                      }}
+                      className="text-sm text-red-600 hover:text-red-700"
+                    >
+                      Change
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div ref={productSearchRef} className="relative flex-1 min-w-0">
@@ -283,17 +291,19 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
                 </div>
               )}
 
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => toggleScanner(!scannerOpen)}
-                disabled={searchLoading}
-                className="shrink-0"
-              >
-                <Camera className="w-4 h-4 mr-1" />
-                {scannerOpen ? 'Close scanner' : 'Scan barcode'}
-              </Button>
+              {!product && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => toggleScanner(!scannerOpen)}
+                  disabled={searchLoading}
+                  className="shrink-0"
+                >
+                  <Camera className="w-4 h-4 mr-1" />
+                  {scannerOpen ? 'Close scanner' : 'Scan barcode'}
+                </Button>
+              )}
 
             </div>
 

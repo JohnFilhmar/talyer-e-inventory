@@ -13,6 +13,8 @@ interface ProductBranchStockProps {
   productId: string;
   /** Opens the adjust form for one branch, set to add (1) or remove (-1). */
   onAdjust: (row: ProductBranchStockRow, direction: 1 | -1) => void;
+  /** Rendered at the right of the header, e.g. the Add Stock to Branch control. */
+  headerAction?: React.ReactNode;
 }
 
 /** Format price in Philippine Peso. */
@@ -70,7 +72,7 @@ function AdjustButtons({
  * Admin panel listing every branch this product has been stocked in, including
  * branches that have run out (0), with remove and add controls per branch.
  */
-export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productId, onAdjust }) => {
+export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productId, onAdjust, headerAction }) => {
   const { data, isLoading, error } = useStockByProduct(productId);
 
   if (isLoading) {
@@ -98,14 +100,17 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productI
 
   return (
     <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-      <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <Package className="w-5 h-5 text-gray-500" />
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Stock by Branch</h3>
-        {branches.length > 0 && (
-          <Badge variant="secondary" size="sm">
-            {branches.length} branch{branches.length !== 1 ? 'es' : ''}
-          </Badge>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex items-center gap-2">
+          <Package className="w-5 h-5 text-gray-500" />
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Stock by Branch</h3>
+          {branches.length > 0 && (
+            <Badge variant="secondary" size="sm">
+              {branches.length} branch{branches.length !== 1 ? 'es' : ''}
+            </Badge>
+          )}
+        </div>
+        {headerAction}
       </div>
 
       {branches.length === 0 ? (
@@ -113,7 +118,7 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productI
           <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
           <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Stock Records</h4>
           <p className="text-gray-500 dark:text-gray-400">
-            This product is not stocked in any branch yet. Add it to a branch from the Stock page.
+            This product is not stocked in any branch yet. Use Add Stock to Branch to start.
           </p>
         </div>
       ) : (
