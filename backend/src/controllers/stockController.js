@@ -13,6 +13,25 @@ import { resolveBranchScope, canAccessBranch } from '../utils/branchScope.js';
 import { rankedProductIds } from '../utils/productRelevance.js';
 import { asObjectId, asDate, asEnum } from '../utils/narrowing.js';
 import { transactional } from '../utils/transaction.js';
+import { escapeRegex } from '../utils/regex.js';
+import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
+
+/**
+ * Ids of the products matching the product list's attribute filters: category,
+ * brand (case-insensitive, part of the name) and any of the fitted motorcycles.
+ *
+ * @param {{ category?: string, brand?: string, motorcycleModel?: string }} filters
+ * @returns {Promise<Array|null>} The ids, or null when no attribute filter was given.
+ */
+const productIdsMatchingAttributes = async ({ category, brand, motorcycleModel }) => {
+  const productQuery = {};
+  if (category) productQuery.category = asObjectId(category);
+  if (brand) productQuery.brand = { $regex: escapeRegex(brand), $options: 'i' };
+  const motorcycleModelIds = parseMotorcycleModelFilter(motorcycleModel);
+  if (motorcycleModelIds.length > 0) productQuery.motorcycleModels = { $in: motorcycleModelIds };
+  if (Object.keys(productQuery).length === 0) return null;
+  return Product.find(productQuery).distinct('_id');
+};
 
 /**
  * Resolve a free-text search to the product ids it matches.
@@ -234,6 +253,11 @@ export const getAllStock = asyncHandler(async (req, res) => {
     branch,
     product,
     search,
+    category,
+    brand,
+    motorcycleModel,
+    minPrice,
+    maxPrice,
     lowStock,
     outOfStock,
     page = 1,
@@ -265,16 +289,27 @@ export const getAllStock = asyncHandler(async (req, res) => {
     query.product = productId;
   }
 
+  // The product list's filters, applied through the product ids they match.
+  const attributeIds = await productIdsMatchingAttributes({ category, brand, motorcycleModel });
+  if (attributeIds) restrictToProducts(query, attributeIds);
+
   let rankIds = [];
   if (search) {
     rankIds = await productIdsMatchingSearch(search);
     restrictToProducts(query, rankIds);
   }
 
+  // Price is the branch's own selling price on the stock row, not the product's.
+  if (minPrice || maxPrice) {
+    query.sellingPrice = {};
+    if (minPrice) query.sellingPrice.$gte = parseFloat(minPrice);
+    if (maxPrice) query.sellingPrice.$lte = parseFloat(maxPrice);
+  }
+
   if (lowStock === 'true') {
     query.$expr = { $lte: ['$quantity', '$reorderPoint'] };
   }
-  
+
   if (outOfStock === 'true') {
     query.quantity = 0;
   }
@@ -430,9 +465,10 @@ export const getProductStock = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, 404, 'Product not found');
   }
 
-  const stockRecords = await Stock.find({ product: productId })
-    .populate('branch', 'name code address')
-    .sort({ 'branch.name': 1 });
+  // Sorted after the populate: a sort on 'branch.name' in the query runs before
+  // population, against an ObjectId, and so ordered nothing.
+  const stockRecords = (await Stock.find({ product: productId }).populate('branch', 'name code address'))
+    .sort((a, b) => (a.branch?.name ?? '').localeCompare(b.branch?.name ?? ''));
 
   // Admins see every branch. Everyone else (salespersons, per the route's
   // authorize() gate) is clamped to their own branch, same as getAllStock and
@@ -455,6 +491,8 @@ export const getProductStock = asyncHandler(async (req, res) => {
     totalReserved: visibleRecords.reduce((sum, stock) => sum + stock.reservedQuantity, 0),
     totalAvailable: visibleRecords.reduce((sum, stock) => sum + stock.availableQuantity, 0),
     branches: visibleRecords.map(stock => ({
+      // The stock row's id, so a client can adjust this branch's stock directly.
+      _id: stock._id,
       branch: stock.branch,
       quantity: stock.quantity,
       reservedQuantity: stock.reservedQuantity,

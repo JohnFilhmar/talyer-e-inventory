@@ -223,6 +223,14 @@ export interface StockListParams {
    * the fetched page in the browser searches only the rows on screen.
    */
   search?: string;
+  /** The product list's filters, matched against the stocked product. */
+  category?: string;
+  brand?: string;
+  /** Comma-joined motorcycle model ids; matches products fitting any of them. */
+  motorcycleModel?: string;
+  /** Bounds on the stock row's selling price. */
+  minPrice?: number;
+  maxPrice?: number;
   lowStock?: string;
   outOfStock?: string;
   /** Must be one of the API's STOCK_SORT_FIELDS; an unknown field is a 400. */
@@ -248,19 +256,23 @@ export interface TransferListParams {
 export interface ProductStockSummary {
   product: StockProduct;
   branches: Array<{
+    /** The stock row's id, for adjusting this branch's stock. */
+    _id: string;
     branch: StockBranch;
     quantity: number;
     reservedQuantity: number;
-    available: number;
+    availableQuantity: number;
     /** Admins only: the API strips cost from every response sent to other roles. */
     costPrice?: number;
     sellingPrice: number;
     reorderPoint: number;
-    isLowStock: boolean;
   }>;
   totalQuantity: number;
   totalAvailable: number;
 }
+
+/** One branch's stock of a product, as GET /stock/product/:productId lists it. */
+export type ProductBranchStockRow = ProductStockSummary['branches'][number];
 
 /**
  * Adjustment reasons enum

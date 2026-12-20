@@ -17,6 +17,7 @@ import {
 import {
   StockStatsCards,
   StockFilters,
+  type StockTypedFilters,
   StockTable,
   RestockModal,
   AdjustStockModal,
@@ -34,6 +35,12 @@ import type { RestockFormData, AdjustStockFormData, CreateStockFormData } from '
 // rebuild `filters` every render.
 const STOCK_FILTER_DEFAULTS = {
   search: '',
+  // The product list's filters (see ProductAttributeFilters).
+  category: '',
+  brand: '',
+  motorcycleModel: '',
+  minPrice: '',
+  maxPrice: '',
   branch: '',
   lowStock: false,
   outOfStock: false,
@@ -72,8 +79,16 @@ function oneOf<T extends string>(allowed: readonly T[], fallback: T) {
  */
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 
+/** A price typed into the URL by hand must still be a number the API accepts. */
+const PRICE_PATTERN = /^\d+(\.\d+)?$/;
+
 const STOCK_FILTER_PARSERS = {
   branch: (raw: string) => (OBJECT_ID_PATTERN.test(raw) ? raw : ''),
+  category: (raw: string) => (OBJECT_ID_PATTERN.test(raw) ? raw : ''),
+  motorcycleModel: (raw: string) =>
+    raw.split(',').filter((id) => OBJECT_ID_PATTERN.test(id)).join(','),
+  minPrice: (raw: string) => (PRICE_PATTERN.test(raw) ? raw : ''),
+  maxPrice: (raw: string) => (PRICE_PATTERN.test(raw) ? raw : ''),
   sortField: oneOf(SORT_FIELDS, 'relevance'),
   sortOrder: oneOf(['asc', 'desc'], 'asc'),
   // `?page=0`, `?page=-3` and `?page=abc` all have to read as page 1. A zero
@@ -101,6 +116,17 @@ function StockPageContent() {
     STOCK_FILTER_PARSERS
   );
   const search = String(filters.search);
+  const typedFilters: StockTypedFilters = useMemo(
+    () => ({
+      search,
+      category: String(filters.category),
+      brand: String(filters.brand),
+      motorcycleModel: String(filters.motorcycleModel),
+      minPrice: String(filters.minPrice),
+      maxPrice: String(filters.maxPrice),
+    }),
+    [search, filters.category, filters.brand, filters.motorcycleModel, filters.minPrice, filters.maxPrice]
+  );
   const selectedBranch = String(filters.branch);
   const showLowStock = Boolean(filters.lowStock);
   const showOutOfStock = Boolean(filters.outOfStock);
@@ -146,6 +172,11 @@ function StockPageContent() {
   const stockQuery = useStock({
     branch: effectiveBranch || undefined,
     search: search || undefined,
+    category: typedFilters.category || undefined,
+    brand: typedFilters.brand || undefined,
+    motorcycleModel: typedFilters.motorcycleModel || undefined,
+    minPrice: typedFilters.minPrice ? Number(typedFilters.minPrice) : undefined,
+    maxPrice: typedFilters.maxPrice ? Number(typedFilters.maxPrice) : undefined,
     lowStock: showLowStock ? 'true' : undefined,
     outOfStock: showOutOfStock ? 'true' : undefined,
     sortBy: sortField,
@@ -307,12 +338,12 @@ function StockPageContent() {
 
       {/* Filters */}
       <StockFilters
-        search={search}
-        // Debounced inside StockFilters. 'replace' (the default) on purpose —
+        values={typedFilters}
+        // Debounced inside StockFilters. 'replace' (the default) on purpose:
         // a typing pause must not become a history entry.
         // Every filter change returns to page one. Staying on page seven while
         // narrowing to three results shows an empty table.
-        onSearchChange={(v) => setFilters({ search: v, page: 1 }, 'replace')}
+        onValuesChange={(v) => setFilters({ ...v, page: 1 }, 'replace')}
         branchId={effectiveBranch}
         onBranchChange={(v) => setFilters({ branch: v, page: 1 }, 'push')}
         branches={branches}

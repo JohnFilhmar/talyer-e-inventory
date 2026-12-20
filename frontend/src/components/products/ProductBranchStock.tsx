@@ -1,67 +1,76 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import {
-  Package,
-  ArrowRight,
-  AlertTriangle,
-  CheckCircle,
-  XCircle,
-  Plus,
-} from 'lucide-react';
+import { Package, AlertTriangle, CheckCircle, XCircle, Minus, Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
 import { useStockByProduct } from '@/hooks/useStock';
-import { isPopulatedStockBranch } from '@/types/stock';
+import { isPopulatedStockBranch, type ProductBranchStockRow } from '@/types/stock';
 
 interface ProductBranchStockProps {
   productId: string;
-  /** Product name for display in empty state */
-  productName?: string;
-  onRestock?: (branchId: string, branchName: string) => void;
-  isAdmin?: boolean;
+  /** Opens the adjust form for one branch, set to add (1) or remove (-1). */
+  onAdjust: (row: ProductBranchStockRow, direction: 1 | -1) => void;
 }
 
-/**
- * Format price in Philippine Peso
- */
+/** Format price in Philippine Peso. */
 function formatPrice(amount: number): string {
-  return new Intl.NumberFormat('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-  }).format(amount);
+  return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount);
 }
 
-/**
- * Get status badge based on stock levels
- */
-function getStockStatus(quantity: number, available: number, reorderPoint: number) {
-  if (quantity === 0) {
-    return { label: 'Out of Stock', variant: 'error' as const, icon: XCircle };
-  }
-  if (available <= reorderPoint) {
+/** Status badge for one branch's stock. */
+function getStockStatus(row: ProductBranchStockRow) {
+  if (row.quantity === 0) return { label: 'Out of Stock', variant: 'error' as const, icon: XCircle };
+  if (row.availableQuantity <= row.reorderPoint) {
     return { label: 'Low Stock', variant: 'warning' as const, icon: AlertTriangle };
   }
   return { label: 'In Stock', variant: 'success' as const, icon: CheckCircle };
 }
 
+const branchName = (row: ProductBranchStockRow) =>
+  isPopulatedStockBranch(row.branch) ? row.branch.name : 'Unknown Branch';
+
+/** The remove and add buttons for one branch. Remove is off at zero. */
+function AdjustButtons({
+  row,
+  onAdjust,
+}: {
+  row: ProductBranchStockRow;
+  onAdjust: ProductBranchStockProps['onAdjust'];
+}) {
+  const name = branchName(row);
+  return (
+    <div className="inline-flex gap-2">
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => onAdjust(row, -1)}
+        disabled={row.quantity === 0}
+        aria-label={`Remove stock at ${name}`}
+        title="Remove stock"
+      >
+        <Minus className="w-4 h-4" />
+      </Button>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => onAdjust(row, 1)}
+        aria-label={`Add stock at ${name}`}
+        title="Add stock"
+      >
+        <Plus className="w-4 h-4" />
+      </Button>
+    </div>
+  );
+}
+
 /**
- * ProductBranchStock component
- * 
- * Displays stock information for a product across all branches.
- * Shows quantity, reserved, available, price, and status for each branch.
+ * Admin panel listing every branch this product has been stocked in, including
+ * branches that have run out (0), with remove and add controls per branch.
  */
-export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({
-  productId,
-  // productName can be used for empty state messaging in the future
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  productName,
-  onRestock,
-  isAdmin = false,
-}) => {
+export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productId, onAdjust }) => {
   const { data, isLoading, error } = useStockByProduct(productId);
 
   if (isLoading) {
@@ -86,50 +95,26 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({
   }
 
   const branches = data?.branches ?? [];
-  const totalQuantity = data?.totalQuantity ?? 0;
-  const totalAvailable = data?.totalAvailable ?? 0;
 
   return (
     <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
-      {/* Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700">
-        <div className="flex items-center gap-2">
-          <Package className="w-5 h-5 text-gray-500" />
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-            Stock by Branch
-          </h3>
-          {branches.length > 0 && (
-            <Badge variant="secondary" size="sm">
-              {branches.length} branch{branches.length !== 1 ? 'es' : ''}
-            </Badge>
-          )}
-        </div>
-        <Link
-          href="/stock"
-          className="text-sm text-yellow-600 hover:text-yellow-700 dark:text-yellow-400 dark:hover:text-yellow-300 flex items-center gap-1"
-        >
-          Manage Stock
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+      <div className="flex items-center gap-2 px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+        <Package className="w-5 h-5 text-gray-500" />
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Stock by Branch</h3>
+        {branches.length > 0 && (
+          <Badge variant="secondary" size="sm">
+            {branches.length} branch{branches.length !== 1 ? 'es' : ''}
+          </Badge>
+        )}
       </div>
 
-      {/* Content */}
       {branches.length === 0 ? (
-        /* Empty State */
         <div className="px-6 py-12 text-center">
           <Package className="w-12 h-12 text-gray-300 dark:text-gray-600 mx-auto mb-4" />
-          <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">
-            No Stock Records
-          </h4>
-          <p className="text-gray-500 dark:text-gray-400 mb-4">
-            This product is not stocked in any branch yet.
+          <h4 className="text-lg font-medium text-gray-900 dark:text-gray-100 mb-2">No Stock Records</h4>
+          <p className="text-gray-500 dark:text-gray-400">
+            This product is not stocked in any branch yet. Add it to a branch from the Stock page.
           </p>
-          {isAdmin && onRestock && (
-            <Button variant="primary" onClick={() => onRestock('', '')}>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Stock
-            </Button>
-          )}
         </div>
       ) : (
         <>
@@ -137,64 +122,36 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({
           <div className="hidden md:block overflow-x-auto">
             <table className="w-full">
               <thead>
-                <tr className="bg-gray-50 dark:bg-gray-800">
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Branch
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Quantity
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Reserved
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Available
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Price
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Status
-                  </th>
-                  {isAdmin && onRestock && (
-                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                      Action
-                    </th>
-                  )}
+                <tr className="bg-gray-50 dark:bg-gray-800 text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left">Branch</th>
+                  <th className="px-6 py-3 text-right">Quantity</th>
+                  <th className="px-6 py-3 text-right">Reserved</th>
+                  <th className="px-6 py-3 text-right">Available</th>
+                  <th className="px-6 py-3 text-right">Price</th>
+                  <th className="px-6 py-3 text-center">Status</th>
+                  <th className="px-6 py-3 text-right">Adjust</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                {branches.map((item) => {
-                  const branchName = isPopulatedStockBranch(item.branch)
-                    ? item.branch.name
-                    : 'Unknown Branch';
-                  const branchId = isPopulatedStockBranch(item.branch)
-                    ? item.branch._id
-                    : String(item.branch);
-                  const status = getStockStatus(item.quantity, item.available, item.reorderPoint);
+                {branches.map((row) => {
+                  const status = getStockStatus(row);
                   const StatusIcon = status.icon;
-
                   return (
-                    <tr
-                      key={branchId}
-                      className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
-                    >
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="font-medium text-gray-900 dark:text-gray-100">
-                          {branchName}
-                        </span>
+                    <tr key={row._id} className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors">
+                      <td className="px-6 py-4 whitespace-nowrap font-medium text-gray-900 dark:text-gray-100">
+                        {branchName(row)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                        {item.quantity}
+                        {row.quantity}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-gray-500 dark:text-gray-400">
-                        {item.reservedQuantity}
+                        {row.reservedQuantity}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right font-medium text-gray-900 dark:text-gray-100">
-                        {item.available}
+                        {row.availableQuantity}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                        {formatPrice(item.sellingPrice)}
+                        {formatPrice(row.sellingPrice)}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <Badge variant={status.variant} size="sm">
@@ -202,43 +159,19 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({
                           {status.label}
                         </Badge>
                       </td>
-                      {isAdmin && onRestock && (
-                        <td className="px-6 py-4 whitespace-nowrap text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => onRestock(branchId, branchName)}
-                          >
-                            <Plus className="w-4 h-4 mr-1" />
-                            Restock
-                          </Button>
-                        </td>
-                      )}
+                      <td className="px-6 py-4 whitespace-nowrap text-right">
+                        <AdjustButtons row={row} onAdjust={onAdjust} />
+                      </td>
                     </tr>
                   );
                 })}
 
-                {/* Summary Row */}
-                <tr className="bg-gray-50 dark:bg-gray-800 font-semibold">
-                  <td className="px-6 py-4 whitespace-nowrap text-gray-900 dark:text-gray-100">
-                    TOTAL
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                    {totalQuantity}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-gray-500 dark:text-gray-400">
-                    —
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                    {totalAvailable}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-gray-500 dark:text-gray-400">
-                    —
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-center">
-                    —
-                  </td>
-                  {isAdmin && onRestock && <td className="px-6 py-4"></td>}
+                <tr className="bg-gray-50 dark:bg-gray-800 font-semibold text-gray-900 dark:text-gray-100">
+                  <td className="px-6 py-4">TOTAL</td>
+                  <td className="px-6 py-4 text-right">{data?.totalQuantity ?? 0}</td>
+                  <td className="px-6 py-4" />
+                  <td className="px-6 py-4 text-right">{data?.totalAvailable ?? 0}</td>
+                  <td className="px-6 py-4" colSpan={3} />
                 </tr>
               </tbody>
             </table>
@@ -246,81 +179,47 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({
 
           {/* Cards - Mobile */}
           <div className="md:hidden divide-y divide-gray-200 dark:divide-gray-700">
-            {branches.map((item) => {
-              const branchName = isPopulatedStockBranch(item.branch)
-                ? item.branch.name
-                : 'Unknown Branch';
-              const branchId = isPopulatedStockBranch(item.branch)
-                ? item.branch._id
-                : String(item.branch);
-              const status = getStockStatus(item.quantity, item.available, item.reorderPoint);
+            {branches.map((row) => {
+              const status = getStockStatus(row);
               const StatusIcon = status.icon;
-
               return (
-                <div key={branchId} className="p-4">
+                <div key={row._id} className="p-4">
                   <div className="flex items-center justify-between mb-3">
-                    <span className="font-medium text-gray-900 dark:text-gray-100">
-                      {branchName}
-                    </span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">{branchName(row)}</span>
                     <Badge variant={status.variant} size="sm">
                       <StatusIcon className="w-3 h-3 mr-1" />
                       {status.label}
                     </Badge>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div className="grid grid-cols-2 gap-2 text-sm text-gray-900 dark:text-gray-100">
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Quantity:</span>
-                      <span className="ml-1 text-gray-900 dark:text-gray-100">{item.quantity}</span>
+                      <span className="text-gray-500 dark:text-gray-400">Quantity:</span> {row.quantity}
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Available:</span>
-                      <span className="ml-1 font-medium text-gray-900 dark:text-gray-100">
-                        {item.available}
-                      </span>
+                      <span className="text-gray-500 dark:text-gray-400">Available:</span>{' '}
+                      <span className="font-medium">{row.availableQuantity}</span>
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Reserved:</span>
-                      <span className="ml-1 text-gray-900 dark:text-gray-100">
-                        {item.reservedQuantity}
-                      </span>
+                      <span className="text-gray-500 dark:text-gray-400">Reserved:</span> {row.reservedQuantity}
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Price:</span>
-                      <span className="ml-1 text-gray-900 dark:text-gray-100">
-                        {formatPrice(item.sellingPrice)}
-                      </span>
+                      <span className="text-gray-500 dark:text-gray-400">Price:</span> {formatPrice(row.sellingPrice)}
                     </div>
                   </div>
-                  {isAdmin && onRestock && (
-                    <div className="mt-3">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="w-full"
-                        onClick={() => onRestock(branchId, branchName)}
-                      >
-                        <Plus className="w-4 h-4 mr-1" />
-                        Restock
-                      </Button>
-                    </div>
-                  )}
+                  <div className="mt-3 flex justify-end">
+                    <AdjustButtons row={row} onAdjust={onAdjust} />
+                  </div>
                 </div>
               );
             })}
 
-            {/* Summary Card */}
-            <div className="p-4 bg-gray-50 dark:bg-gray-800">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-gray-900 dark:text-gray-100">TOTAL</span>
-                <div className="text-right">
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                    Quantity: <span className="font-semibold text-gray-900 dark:text-gray-100">{totalQuantity}</span>
-                  </div>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">
-                    Available: <span className="font-semibold text-gray-900 dark:text-gray-100">{totalAvailable}</span>
-                  </div>
-                </div>
-              </div>
+            <div className="p-4 bg-gray-50 dark:bg-gray-800 flex justify-between items-center text-sm">
+              <span className="font-semibold text-gray-900 dark:text-gray-100">TOTAL</span>
+              <span className="text-gray-500 dark:text-gray-400">
+                Quantity <span className="font-semibold text-gray-900 dark:text-gray-100">{data?.totalQuantity ?? 0}</span>
+                {' · '}Available{' '}
+                <span className="font-semibold text-gray-900 dark:text-gray-100">{data?.totalAvailable ?? 0}</span>
+              </span>
             </div>
           </div>
         </>

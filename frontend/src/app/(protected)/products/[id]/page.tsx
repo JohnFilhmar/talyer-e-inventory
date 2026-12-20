@@ -30,6 +30,10 @@ import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
 import { calculateProfitMargin, isPopulatedCategory } from '@/types/product';
 import { MotorcycleModelBadges } from '@/components/motorcycle-models';
+import { AdjustStockModal, type AdjustableStock } from '@/components/stock';
+import { useAdjustStockById } from '@/hooks/useStock';
+import type { ProductBranchStockRow } from '@/types/stock';
+import type { AdjustStockFormData } from '@/utils/validators/stock';
 
 /**
  * Format price in Philippine Peso
@@ -70,6 +74,9 @@ export default function ProductDetailPage() {
   // Modal state
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  // The branch row being adjusted from Stock by Branch, and its direction.
+  const [adjusting, setAdjusting] = useState<{ stock: AdjustableStock; direction: 1 | -1 } | null>(null);
+  const adjustMutation = useAdjustStockById();
 
   // Fetch product
   const { data: product, isLoading, error } = useProduct(productId);
@@ -452,14 +459,43 @@ export default function ProductDetailPage() {
         </div>
       </div>
 
-      {/* Stock by Branch Section */}
-      <div className="mt-8">
-        <ProductBranchStock
-          productId={productId}
-          productName={product.name}
-          isAdmin={showAdminActions}
-        />
-      </div>
+      {/* Stock by Branch: admins only, adjusted per branch in place. */}
+      {showAdminActions && (
+        <div className="mt-8">
+          <ProductBranchStock
+            productId={productId}
+            onAdjust={(row: ProductBranchStockRow, direction) =>
+              setAdjusting({
+                stock: {
+                  _id: row._id,
+                  product: { _id: product._id, name: product.name, sku: product.sku },
+                  branch: row.branch,
+                  quantity: row.quantity,
+                },
+                direction,
+              })
+            }
+          />
+        </div>
+      )}
+
+      <AdjustStockModal
+        isOpen={adjusting !== null}
+        stock={adjusting?.stock ?? null}
+        initialQuantity={adjusting?.direction ?? 0}
+        onClose={() => {
+          setAdjusting(null);
+          adjustMutation.reset();
+        }}
+        onAdjust={async (stockId: string, data: AdjustStockFormData) => {
+          await adjustMutation.mutateAsync({
+            stockId,
+            data: { quantity: data.quantity, reason: data.reason, notes: data.notes || undefined },
+          });
+        }}
+        isLoading={adjustMutation.isPending}
+        error={adjustMutation.error}
+      />
 
       {/* Upload Modal */}
       <ImageUploadModal
