@@ -35,8 +35,14 @@ export const completeSalesOrder = async (order, user) => {
   // refuse before the first deduction so a later missing row cannot leave the
   // order half-deducted.
   const deductions = [];
+  // One document per product. An order can list a product on two lines, and two
+  // separately loaded copies of the same row each saved their own deduction
+  // over the other: 10 in stock, lines of 2 and 3, and the row ended at 7.
+  const rows = new Map();
   for (const item of order.items) {
-    const stock = await Stock.findOne({ product: item.product, branch: order.branch });
+    const key = String(item.product?._id ?? item.product);
+    if (!rows.has(key)) rows.set(key, await Stock.findOne({ product: item.product, branch: order.branch }));
+    const stock = rows.get(key);
     if (!stock) {
       throw Object.assign(
         new Error(
@@ -52,7 +58,7 @@ export const completeSalesOrder = async (order, user) => {
     const oldQuantity = stock.quantity;
     // deductStock also releases the reservation taken at order creation, so
     // the reserved count does not leak.
-    await stock.deductStock(itemQuantity);
+    await stock.deductStock(itemQuantity, { allowNegative: order.negativeStockAllowed === true });
 
     await createMovementWithOldQuantity(stock, oldQuantity, {
       type: MOVEMENT_TYPES.SALE,
