@@ -87,6 +87,23 @@ export const branchService = {
    * Deactivating is a soft delete, so the record survives — this is the way
    * back, and it makes the branch assignable to staff again.
    */
+  /**
+   * Turn selling without stock on or off for one branch (admin only). Sales
+   * there may then take stock below zero. Changes only this setting.
+   */
+  async setAllowNegativeStock(id: string, enabled: boolean): Promise<Branch> {
+    const { data } = await apiClient.patch<ApiResponse<Branch>>(
+      `/branches/${id}/allow-negative-stock`,
+      { enabled }
+    );
+
+    if (!data.success || !data.data) {
+      throw new Error(data.message ?? 'Failed to change the setting');
+    }
+
+    return data.data;
+  },
+
   async restore(id: string): Promise<Branch> {
     const { data } = await apiClient.patch<ApiResponse<Branch>>(
       `/branches/${id}/restore`

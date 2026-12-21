@@ -15,7 +15,18 @@ const stockSchema = new mongoose.Schema(
     quantity: {
       type: Number,
       required: [true, 'Quantity is required'],
-      min: [0, 'Quantity cannot be negative'],
+      // Below zero only through a sale at a branch that allows selling without
+      // stock (deductStock and reserveStock set $locals.allowNegative), or when
+      // a change moves an already negative row back up, such as a restock or a
+      // refund. Nothing else may make a row negative or more negative.
+      validate: {
+        validator: function (value) {
+          if (value >= 0 || this.$locals?.allowNegative === true) return true;
+          const loaded = this.$locals?.loadedQuantity;
+          return typeof loaded === 'number' && value >= loaded;
+        },
+        message: 'Quantity cannot be negative',
+      },
       default: 0
     },
     reservedQuantity: {
@@ -72,6 +83,11 @@ stockSchema.index({ product: 1, branch: 1 }, { unique: true });
 stockSchema.index({ branch: 1 });
 stockSchema.index({ quantity: 1 });
 
+// Remember the stored quantity, for the validator's "moving back up" case.
+stockSchema.post('init', function () {
+  this.$locals.loadedQuantity = this.quantity;
+});
+
 // Virtual for available quantity
 stockSchema.virtual('available').get(function() {
   return Math.max(0, this.quantity - this.reservedQuantity);
@@ -89,7 +105,7 @@ stockSchema.virtual('isLowStock').get(function() {
 
 // Virtual for stock status
 stockSchema.virtual('stockStatus').get(function() {
-  if (this.quantity === 0) return 'out-of-stock';
+  if (this.quantity <= 0) return 'out-of-stock';
   if (this.quantity <= this.reorderPoint) return 'low-stock';
   return 'in-stock';
 });
@@ -100,11 +116,13 @@ stockSchema.methods.hasSufficientStock = function(requestedQuantity) {
 };
 
 // Method to reserve stock (for orders)
-stockSchema.methods.reserveStock = async function(quantity) {
-  if (!this.hasSufficientStock(quantity)) {
+// `allowNegative` is for a sale at a branch that allows selling without stock.
+stockSchema.methods.reserveStock = async function(quantity, { allowNegative = false } = {}) {
+  if (!allowNegative && !this.hasSufficientStock(quantity)) {
     throw new Error('Insufficient stock available');
   }
   this.reservedQuantity += quantity;
+  if (allowNegative) this.$locals.allowNegative = true;
   return await this.save();
 };
 
@@ -115,10 +133,12 @@ stockSchema.methods.releaseReservedStock = async function(quantity) {
 };
 
 // Method to deduct stock (order completed)
-stockSchema.methods.deductStock = async function(quantity) {
-  if (quantity > this.quantity) {
+// `allowNegative` lets the quantity go below zero; see reserveStock.
+stockSchema.methods.deductStock = async function(quantity, { allowNegative = false } = {}) {
+  if (!allowNegative && quantity > this.quantity) {
     throw new Error('Cannot deduct more than available quantity');
   }
+  if (allowNegative) this.$locals.allowNegative = true;
   this.quantity -= quantity;
   this.reservedQuantity = Math.max(0, this.reservedQuantity - quantity);
   return await this.save();

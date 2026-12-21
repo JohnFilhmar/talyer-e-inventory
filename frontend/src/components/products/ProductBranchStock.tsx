@@ -24,7 +24,7 @@ function formatPrice(amount: number): string {
 
 /** Status badge for one branch's stock. */
 function getStockStatus(row: ProductBranchStockRow) {
-  if (row.quantity === 0) return { label: 'Out of Stock', variant: 'error' as const, icon: XCircle };
+  if (row.quantity <= 0) return { label: 'Out of Stock', variant: 'error' as const, icon: XCircle };
   if (row.availableQuantity <= row.reorderPoint) {
     return { label: 'Low Stock', variant: 'warning' as const, icon: AlertTriangle };
   }
@@ -49,7 +49,7 @@ function AdjustButtons({
         variant="secondary"
         size="sm"
         onClick={() => onAdjust(row, -1)}
-        disabled={row.quantity === 0}
+        disabled={row.quantity <= 0}
         aria-label={`Remove stock at ${name}`}
         title="Remove stock"
       >

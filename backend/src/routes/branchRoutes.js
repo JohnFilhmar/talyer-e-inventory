@@ -8,6 +8,7 @@ import {
   deleteBranch,
   restoreBranch,
   getBranchStats,
+  setAllowNegativeStock,
 } from '../controllers/branchController.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { checkBranchAccess } from '../middleware/branchAccess.js';
@@ -169,6 +170,19 @@ router.patch(
   authorize(USER_ROLES.ADMIN),
   branchIdValidation,
   restoreBranch
+);
+
+// Let this branch sell products it has no stock of, taking stock below zero
+// (a dry run). Its own verb for the same reason as restore: one setting, and a
+// PUT of `settings` would replace the branch's other settings with defaults.
+router.patch(
+  '/:id/allow-negative-stock',
+  protect,
+  authorize(USER_ROLES.ADMIN),
+  param('id').isMongoId().withMessage('Invalid branch ID format'),
+  body('enabled').isBoolean({ strict: true }).withMessage('enabled must be true or false').toBoolean(),
+  validate,
+  setAllowNegativeStock
 );
 
 export default router;

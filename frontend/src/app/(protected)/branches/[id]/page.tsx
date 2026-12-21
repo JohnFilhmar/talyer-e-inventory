@@ -11,6 +11,7 @@ import {
   useActivateBranch,
 } from '@/hooks/useBranches';
 import { BranchStatsGrid, BranchFormModal, DeactivateModal } from '@/components/branches';
+import { NegativeStockToggle } from '@/components/branches/NegativeStockToggle';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
@@ -353,6 +354,10 @@ export default function BranchDetailPage() {
                   </span>
                 </div>
               )}
+              <NegativeStockToggle
+                branchId={branch._id}
+                enabled={branch.settings.allowNegativeStock === true}
+              />
             </div>
           </div>
         )}

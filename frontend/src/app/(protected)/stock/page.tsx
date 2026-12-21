@@ -209,7 +209,7 @@ function StockPageContent() {
       (sum: number, s: Stock) => sum + s.quantity * s.sellingPrice,
       0
     );
-    const outOfStockCount = stockData.filter((s: Stock) => s.quantity === 0).length;
+    const outOfStockCount = stockData.filter((s: Stock) => s.quantity <= 0).length;
 
     return {
       // The server's count across every page, not the rows on this one.

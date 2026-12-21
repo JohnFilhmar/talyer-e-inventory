@@ -1,5 +1,6 @@
 import apiClient, { isNetworkError } from '@/lib/apiClient';
 import { downscaleImage } from '@/lib/imageDownscale';
+import { readAllPages } from './readAllPages';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import type {
   Product,
@@ -55,6 +56,14 @@ export const productService = {
       data: data.data ?? [],
       pagination: data.pagination,
     };
+  },
+
+  /**
+   * Every active product, across all pages. For the New Sale picker at a
+   * branch that sells without stock, which offers products it has never stocked.
+   */
+  async getAllActive(): Promise<Product[]> {
+    return readAllPages((page, limit) => productService.getAll({ active: 'true', page, limit }));
   },
 
   /**

@@ -126,6 +126,34 @@ const blockedFromIncrease = (product) => {
  * Exported so the route validators check against the same list the controller
  * honours, the way `SALES_SORT_FIELDS` already works.
  */
+/**
+ * Where a manual adjustment leaves a stock row, or why it is refused.
+ *
+ * A row at or above zero is clamped at zero as before, and may not drop below
+ * what open orders have reserved. A row sold below zero (a branch that allows
+ * selling without stock) moves by exactly the adjustment, and only upward:
+ * clamping would turn -3 plus 1 into 0, and a reduction would deepen a
+ * shortfall no sale caused.
+ *
+ * @param {{ quantity: number, reservedQuantity: number }} stock
+ * @param {number} change - Signed adjustment.
+ * @returns {{ targetQuantity?: number, refusal?: string }}
+ */
+const adjustedQuantity = (stock, change) => {
+  if (stock.quantity < 0) {
+    return change < 0
+      ? { refusal: `Stock is already below zero (${stock.quantity}). Record an increase, or restock, to correct it.` }
+      : { targetQuantity: stock.quantity + change };
+  }
+  const targetQuantity = Math.max(0, stock.quantity + change);
+  if (targetQuantity < stock.reservedQuantity) {
+    return {
+      refusal: `Cannot reduce stock to ${targetQuantity}: ${stock.reservedQuantity} unit(s) are reserved by open orders. Cancel or amend those orders first.`,
+    };
+  }
+  return { targetQuantity };
+};
+
 export const STOCK_SORT_FIELDS = [
   'relevance',
   'product.name',
@@ -311,7 +339,8 @@ export const getAllStock = asyncHandler(async (req, res) => {
   }
 
   if (outOfStock === 'true') {
-    query.quantity = 0;
+    // At or below zero: a branch that sells without stock can go negative.
+    query.quantity = { $lte: 0 };
   }
 
   // Pagination
@@ -744,13 +773,9 @@ export const adjustStock = transactional(async (req, res) => {
   //
   // Refused rather than silently released: those reservations belong to real
   // orders, and which one to cancel is a human's decision.
-  const targetQuantity = Math.max(0, stock.quantity + adjustment);
-  if (targetQuantity < stock.reservedQuantity) {
-    return ApiResponse.error(
-      res,
-      400,
-      `Cannot reduce stock to ${targetQuantity}: ${stock.reservedQuantity} unit(s) are reserved by open orders. Cancel or amend those orders first.`
-    );
+  const { targetQuantity, refusal } = adjustedQuantity(stock, adjustment);
+  if (refusal) {
+    return ApiResponse.error(res, 400, refusal);
   }
 
   stock.quantity = targetQuantity;
@@ -888,13 +913,9 @@ export const adjustById = transactional(async (req, res) => {
   //
   // Refused rather than silently released: those reservations belong to real
   // orders, and which one to cancel is a human's decision.
-  const targetQuantity = Math.max(0, stock.quantity + quantity);
-  if (targetQuantity < stock.reservedQuantity) {
-    return ApiResponse.error(
-      res,
-      400,
-      `Cannot reduce stock to ${targetQuantity}: ${stock.reservedQuantity} unit(s) are reserved by open orders. Cancel or amend those orders first.`
-    );
+  const { targetQuantity, refusal } = adjustedQuantity(stock, quantity);
+  if (refusal) {
+    return ApiResponse.error(res, 400, refusal);
   }
 
   stock.quantity = targetQuantity;

@@ -109,6 +109,21 @@ export function useRestoreBranch() {
 }
 
 /**
+ * Hook to turn selling without stock on or off for a branch (admin only).
+ */
+export function useSetAllowNegativeStock() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Branch, Error, { id: string; enabled: boolean }>({
+    mutationFn: ({ id, enabled }) => branchService.setAllowNegativeStock(id, enabled),
+    onSuccess: (branch) => {
+      queryClient.setQueryData(branchKeys.detail(branch._id), branch);
+      queryClient.invalidateQueries({ queryKey: branchKeys.lists() });
+    },
+  });
+}
+
+/**
  * Hook to update an existing branch
  */
 export function useUpdateBranch() {

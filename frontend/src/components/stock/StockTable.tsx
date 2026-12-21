@@ -44,7 +44,7 @@ function formatPrice(amount: number): string {
  * Get stock status based on quantity and reorder point
  */
 function getStockStatus(quantity: number, available: number, reorderPoint: number) {
-  if (quantity === 0) {
+  if (quantity <= 0) {
     return { label: 'Out of Stock', variant: 'error' as const, icon: XCircle };
   }
   if (available <= reorderPoint) {
