@@ -165,7 +165,7 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
             ? stock.branch.name
             : 'Unknown Branch';
           const available = stock.quantity - stock.reservedQuantity;
-          const isOutOfStock = stock.quantity === 0;
+          const isOutOfStock = stock.quantity <= 0;
 
           return (
             <div

@@ -23,7 +23,9 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useBranches } from '@/hooks/useBranches';
+import { useBranch, useBranches } from '@/hooks/useBranches';
+import { useAllActiveProducts } from '@/hooks/useProducts';
+import { buildPickerItems, type PickerItem } from '@/lib/sales/pickerItems';
 import { useStockByBranch } from '@/hooks/useStock';
 import { useCreateSalesOrder } from '@/hooks/useSales';
 import { Button } from '@/components/ui/Button';
@@ -159,6 +161,17 @@ export default function NewSalePage() {
   // Fetch stock for the active branch
   const { data: branchStock, isLoading: stockLoading } = useStockByBranch(activeBranchId);
 
+  // An admin can let a branch sell without stock (a dry run). Then the picker
+  // also offers products with none left and products the branch never stocked,
+  // and quantities are not capped; the server takes stock below zero.
+  const { data: activeBranch } = useBranch(activeBranchId || undefined);
+  const sellWithoutStock = activeBranch?.settings?.allowNegativeStock === true;
+  const { data: catalog } = useAllActiveProducts(sellWithoutStock);
+  const pickerItems = useMemo(
+    () => buildPickerItems(branchStock, catalog, sellWithoutStock),
+    [branchStock, catalog, sellWithoutStock]
+  );
+
   // Motorcycle models for the fitment dropdown. Read through the offline
   // mirror like everything else on this screen, so the filter still works on a
   // dropped connection.
@@ -264,24 +277,20 @@ export default function NewSalePage() {
   // salesperson does not have to decide which kind of thing they are typing
   // before they type it.
   const filteredStock = useMemo(() => {
-    if (!branchStock) return [];
     if (!productSearch && !motorcycleFilter) return [];
 
-    const available = branchStock.filter((stock) => {
-      if (!isStockProductPopulated(stock.product)) return false;
-      // Only show items with available stock
-      if (stock.available <= 0) return false;
+    // pickerItems already holds only what may be sold (see buildPickerItems).
+    const available = pickerItems.filter((item) => {
       if (!motorcycleFilter) return true;
-      return (stock.product.motorcycleModels ?? [])
+      return (item.product.motorcycleModels ?? [])
         .filter(isPopulatedMotorcycleModel)
         .some((m) => m._id === motorcycleFilter);
     });
 
     // Ranked before the cut to ten, so the best match is never the one dropped,
     // with the server's forgiving rules: words run together, typos, best first.
-    return rankByQuery(available, productSearch, (stock) => {
-      if (!isStockProductPopulated(stock.product)) return [];
-      const product = stock.product;
+    return rankByQuery(available, productSearch, (item) => {
+      const product = item.product;
       return [
         product.name,
         product.brand,
@@ -291,13 +300,13 @@ export default function NewSalePage() {
         ...(product.motorcycleModels ?? []).filter(isPopulatedMotorcycleModel).map(motorcycleModelLabel),
       ];
     }).slice(0, 10);
-  }, [branchStock, productSearch, motorcycleFilter]);
+  }, [pickerItems, productSearch, motorcycleFilter]);
 
   // Handle adding a product to order
-  const handleAddProduct = useCallback((stock: Stock) => {
-    if (!isStockProductPopulated(stock.product)) return;
-    
+  const handleAddProduct = useCallback((stock: PickerItem) => {
     const product = stock.product;
+    // Selling without stock lifts the cap; the server lets stock go negative.
+    const maxQuantity = sellWithoutStock ? Number.MAX_SAFE_INTEGER : stock.available;
     
     // Check if product already in items
     const existingIndex = orderItems.findIndex(
@@ -307,7 +316,7 @@ export default function NewSalePage() {
     if (existingIndex >= 0) {
       // Increase quantity if not exceeding available
       const currentQty = orderItems[existingIndex].quantity;
-      if (currentQty < stock.available) {
+      if (currentQty < maxQuantity) {
         setOrderItems(prev => prev.map((item, idx) => 
           idx === existingIndex 
             ? { ...item, quantity: item.quantity + 1 }
@@ -322,37 +331,38 @@ export default function NewSalePage() {
         productSku: product.sku,
         quantity: 1,
         unitPrice: stock.sellingPrice,
-        maxQuantity: stock.available,
+        maxQuantity,
         discount: 0,
       }]);
     }
 
     setProductSearch('');
     setShowProductDropdown(false);
-  }, [orderItems]);
+  }, [orderItems, sellWithoutStock]);
 
   // Resolve a scanned barcode against the branch stock already loaded for the
   // picker. That list comes from the offline mirror when there is no
   // connection, so scanning keeps working offline — which is the point.
   const handleScan = useCallback((code: string) => {
     // Same rule as the server's /products/lookup: exact barcode, then SKU.
-    const match = matchScannedCode(branchStock ?? [], code, (stock) =>
-      isStockProductPopulated(stock.product) ? stock.product : null
-    );
+    const match = matchScannedCode(pickerItems, code, (item) => item.product);
 
-    if (!match || !isStockProductPopulated(match.product)) {
-      setScanFeedback(`No product at this branch has barcode or SKU ${code}.`);
-      return;
-    }
-
-    if (match.available <= 0) {
-      setScanFeedback(`${match.product.name} is out of stock at this branch.`);
+    if (!match) {
+      // Off the picker but stocked here means none left, which says more than "not found".
+      const empty = matchScannedCode(branchStock ?? [], code, (stock) =>
+        isStockProductPopulated(stock.product) ? stock.product : null
+      );
+      setScanFeedback(
+        empty && isStockProductPopulated(empty.product)
+          ? `${empty.product.name} is out of stock at this branch.`
+          : `No product at this branch has barcode or SKU ${code}.`
+      );
       return;
     }
 
     handleAddProduct(match);
     setScanFeedback(`Added ${match.product.name}.`);
-  }, [branchStock, handleAddProduct]);
+  }, [pickerItems, branchStock, handleAddProduct]);
 
   // Handle quantity change
   const handleQuantityChange = useCallback((index: number, delta: number) => {
@@ -510,6 +520,13 @@ export default function NewSalePage() {
                 Order Items
               </h3>
 
+              {sellWithoutStock && (
+                <Alert variant="warning" className="mb-3">
+                  Selling without stock is on for this branch. Products with no stock can be sold,
+                  and stock counts go below zero until restocked.
+                </Alert>
+              )}
+
               {/* Scan / search toggle. Scanning resolves against the same
                   branch stock the picker already holds, so it works offline. */}
               {activeBranchId && (
@@ -600,10 +617,10 @@ export default function NewSalePage() {
                         </div>
                       ) : filteredStock.length > 0 ? (
                         filteredStock.map((stock) => {
-                          const product = stock.product as StockProduct;
+                          const product = stock.product;
                           return (
                             <button
-                              key={stock._id}
+                              key={stock.key}
                               type="button"
                               onClick={() => handleAddProduct(stock)}
                               className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-b-0"
@@ -614,7 +631,8 @@ export default function NewSalePage() {
                                     {product.name}
                                   </p>
                                   <p className="text-sm text-gray-500">
-                                    SKU: {product.sku} | Available: {stock.available}
+                                    SKU: {product.sku} |{' '}
+                                    {stock.stocked ? `Available: ${stock.available}` : 'Not stocked here'}
                                   </p>
                                   {/* Fitment on the row itself: with a mixed
                                       search, a result can match on the bike

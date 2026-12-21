@@ -379,3 +379,34 @@ export const getBranchStats = asyncHandler(async (req, res) => {
     stats
   );
 });
+
+/**
+ * @desc    Turn selling without stock on or off for one branch
+ * @route   PATCH /api/branches/:id/allow-negative-stock
+ * @access  Private (Admin only)
+ */
+export const setAllowNegativeStock = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+
+  // $set on the one path, so the branch's other settings are left as they are.
+  const branch = await Branch.findByIdAndUpdate(
+    id,
+    { $set: { 'settings.allowNegativeStock': req.body.enabled } },
+    { new: true, runValidators: true }
+  ).populate('manager', 'name email role');
+
+  if (!branch) {
+    return ApiResponse.error(res, 404, 'Branch not found');
+  }
+
+  await CacheUtil.del(CacheUtil.generateKey('branch', id));
+  await CacheUtil.del(CacheUtil.generateKey('branch', `/api/branches/${id}`));
+  await CacheUtil.delPattern('cache:branches:*');
+
+  return ApiResponse.success(
+    res,
+    200,
+    req.body.enabled ? 'Selling without stock is on for this branch' : 'Selling without stock is off for this branch',
+    branch
+  );
+});

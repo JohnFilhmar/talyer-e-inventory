@@ -18,6 +18,13 @@ const salesOrderSchema = new mongoose.Schema(
       type: String,
       index: { unique: true, sparse: true },
     },
+    // Created while its branch allowed selling without stock. Completing it
+    // may then take stock below zero even if the setting is off by then, and
+    // these orders can be told apart when the dry run is reconciled.
+    negativeStockAllowed: {
+      type: Boolean,
+      default: false,
+    },
     branch: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Branch',

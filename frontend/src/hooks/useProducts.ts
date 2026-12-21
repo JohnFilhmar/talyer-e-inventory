@@ -188,6 +188,20 @@ export function useRestoreProduct() {
 /**
  * Hook to upload an image to a product
  */
+/**
+ * Every active product, for the New Sale picker at a branch that sells without
+ * stock. Fetched only while `enabled`; the catalog changes rarely, so it is kept
+ * for five minutes rather than refetched on every visit.
+ */
+export function useAllActiveProducts(enabled: boolean) {
+  return useQuery<Product[], Error>({
+    queryKey: [...productKeys.all, 'all-active'],
+    queryFn: () => productService.getAllActive(),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
 export function useUploadProductImage() {
   const queryClient = useQueryClient();
 

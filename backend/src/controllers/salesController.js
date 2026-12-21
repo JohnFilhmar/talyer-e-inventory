@@ -1,6 +1,7 @@
 import SalesOrder from '../models/SalesOrder.js';
 import logger from '../utils/logger.js';
 import Stock from '../models/Stock.js';
+import Branch from '../models/Branch.js';
 import Product from '../models/Product.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
@@ -246,6 +247,15 @@ export const createSalesOrder = transactional(async (req, res) => {
   // is `quantity - reservedQuantity`, so those units became permanently
   // unsellable with no endpoint to clear them and no sign in the UI. Validating
   // first means the common failures never reserve at all.
+  // A branch may allow selling without stock (an admin setting, per branch):
+  // then a short or missing stock row does not refuse the sale, and stock goes
+  // below zero when the order completes.
+  const branchSettings = await Branch.findById(branch).select('settings.allowNegativeStock').lean();
+  const allowNegative = branchSettings?.settings?.allowNegativeStock === true;
+  // Rows created for products this branch has never stocked, one per product
+  // even when an order lists the product twice.
+  const newRows = new Map();
+
   const preparedItems = [];
   const resolvedStocks = [];
   for (const item of items) {
@@ -258,7 +268,18 @@ export const createSalesOrder = transactional(async (req, res) => {
       return ApiResponse.error(res, 400, `Product ${product.name} is not active`);
     }
 
-    const stock = await Stock.findOne({ product: item.product, branch });
+    let stock = newRows.get(String(product._id)) ?? (await Stock.findOne({ product: item.product, branch }));
+    if (!stock && allowNegative) {
+      // Saved by the reservation below, inside this handler's transaction.
+      stock = new Stock({
+        product: product._id,
+        branch,
+        quantity: 0,
+        costPrice: product.costPrice ?? 0,
+        sellingPrice: product.sellingPrice,
+      });
+      newRows.set(String(product._id), stock);
+    }
     if (!stock) {
       return ApiResponse.error(
         res,
@@ -267,7 +288,7 @@ export const createSalesOrder = transactional(async (req, res) => {
       );
     }
 
-    if (!stock.hasSufficientStock(item.quantity)) {
+    if (!allowNegative && !stock.hasSufficientStock(item.quantity)) {
       return ApiResponse.error(
         res,
         400,
@@ -330,7 +351,7 @@ export const createSalesOrder = transactional(async (req, res) => {
     });
   });
   for (const { stock, name, quantity } of totalsByStock.values()) {
-    if (!stock.hasSufficientStock(quantity)) {
+    if (!allowNegative && !stock.hasSufficientStock(quantity)) {
       return ApiResponse.error(
         res,
         400,
@@ -343,7 +364,7 @@ export const createSalesOrder = transactional(async (req, res) => {
   // failure from here on rolls the reservations back with everything else
   // rather than through a cleanup racing the failure it undoes (GAP-046).
   for (const { stock, quantity } of resolvedStocks) {
-    await stock.reserveStock(quantity);
+    await stock.reserveStock(quantity, { allowNegative });
   }
 
   // The order number is allocated by SalesOrder's validate hook, atomically.
@@ -354,6 +375,7 @@ export const createSalesOrder = transactional(async (req, res) => {
     clientRequestId,
     branch,
     customer,
+    negativeStockAllowed: allowNegative,
     items: preparedItems,
     tax: {
       rate: taxRate,
