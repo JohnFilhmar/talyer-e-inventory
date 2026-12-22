@@ -6,3 +6,4 @@ export { UpdateStatusModal } from './UpdateStatusModal';
 export { UpdatePaymentModal } from './UpdatePaymentModal';
 export { RefundOrderModal } from './RefundOrderModal';
 export { ProductPicker } from './ProductPicker';
+export { QuantityInput } from './QuantityInput';

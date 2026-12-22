@@ -22,6 +22,8 @@ interface ProductPickerProps {
   quantityInCart: (productId: string) => number;
   /** Adds one unit to the sale and returns what happened, to show under the box. */
   onAdd: (item: PickerItem) => string;
+  /** Same, for a scanned barcode or SKU, which never raises a quantity. */
+  onScan: (item: PickerItem) => string;
 }
 
 /**
@@ -31,7 +33,7 @@ interface ProductPickerProps {
  * product's exact barcode or SKU adds that product, and Enter never submits
  * the sale form around it.
  */
-export function ProductPicker({ items, isLoading, quantityInCart, onAdd }: ProductPickerProps) {
+export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan }: ProductPickerProps) {
   const listId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,8 +66,8 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd }: Produ
     listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active, isOpen]);
 
-  const add = (item: PickerItem) => {
-    setMessage(onAdd(item));
+  const add = (item: PickerItem, scanned = false) => {
+    setMessage(scanned ? onScan(item) : onAdd(item));
     setSearch('');
     setActiveIndex(0);
     setIsOpen(false);
@@ -85,8 +87,8 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd }: Produ
       case 'Enter': {
         // Always, open or not: this box is inside the sale form.
         event.preventDefault();
-        const item = resolveEnter(items, search, isOpen ? rows[active] : undefined);
-        if (item) add(item);
+        const choice = resolveEnter(items, search, isOpen ? rows[active] : undefined);
+        if (choice) add(choice.item, choice.scanned);
         else if (search.trim()) setMessage(`Nothing to sell here matches "${search.trim()}".`);
         break;
       }

@@ -24,7 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBranch, useBranches } from '@/hooks/useBranches';
 import { useAllActiveProducts } from '@/hooks/useProducts';
 import { buildPickerItems, type PickerItem } from '@/lib/sales/pickerItems';
-import { ProductPicker } from '@/components/sales';
+import { ProductPicker, QuantityInput } from '@/components/sales';
 import { useStockByBranch } from '@/hooks/useStock';
 import { useCreateSalesOrder } from '@/hooks/useSales';
 import { Button } from '@/components/ui/Button';
@@ -271,6 +271,16 @@ export default function NewSalePage() {
     return `Added ${product.name}.`;
   }, [orderItems, sellWithoutStock]);
 
+  // A scan puts a product on the sale once. Counting repeat scans turned a code
+  // held in view, or scanned twice by mistake, into extra units; the quantity is
+  // set by hand instead.
+  const handleScannedProduct = useCallback((item: PickerItem): string => {
+    const onSale = quantityInCart(item.product._id);
+    return onSale > 0
+      ? `${item.product.name} is already on this sale (${onSale}). Change its quantity below.`
+      : handleAddProduct(item);
+  }, [quantityInCart, handleAddProduct]);
+
   // Resolve a scanned barcode against the branch stock already loaded for the
   // picker. That list comes from the offline mirror when there is no
   // connection, so scanning keeps working offline — which is the point.
@@ -291,8 +301,8 @@ export default function NewSalePage() {
       return;
     }
 
-    setScanFeedback(handleAddProduct(match));
-  }, [pickerItems, branchStock, handleAddProduct]);
+    setScanFeedback(handleScannedProduct(match));
+  }, [pickerItems, branchStock, handleScannedProduct]);
 
   // Handle quantity change
   const handleQuantityChange = useCallback((index: number, delta: number) => {
@@ -482,7 +492,7 @@ export default function NewSalePage() {
                   <BarcodeScanner
                     onScan={handleScan}
                     onClose={() => setScannerOpen(false)}
-                    hint="Hold a barcode inside the frame. Items are added as they are scanned; scanning the same product again increases its quantity."
+                    hint="Hold a barcode inside the frame. Each product is added once; set its quantity in the list below."
                   />
                   {scanFeedback && (
                     <p className="mt-2 text-sm text-black" role="status" aria-live="polite">
@@ -499,6 +509,7 @@ export default function NewSalePage() {
                   isLoading={stockLoading}
                   quantityInCart={quantityInCart}
                   onAdd={handleAddProduct}
+                  onScan={handleScannedProduct}
                 />
               ) : (
                 <Alert variant="info" className="mb-4">
@@ -531,23 +542,21 @@ export default function NewSalePage() {
                           <button
                             type="button"
                             onClick={() => handleQuantityChange(index, -1)}
+                            aria-label={`One less ${item.productName}`}
                             className="p-1 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600"
                           >
                             <Minus className="w-4 h-4" />
                           </button>
-                          <span className="w-8 text-center font-medium">
-                            <input
-                              type="number"
-                              value={item.quantity}
-                              onChange={(e) => handleQuantityChange(index, parseInt(e.target.value) - item.quantity)}
-                              className="w-full text-center bg-transparent border-none focus:outline-none"
-                              min="1"
-                              max={item.maxQuantity}
-                            />
-                          </span>
+                          <QuantityInput
+                            value={item.quantity}
+                            max={item.maxQuantity}
+                            label={item.productName}
+                            onChange={(quantity) => handleQuantityChange(index, quantity - item.quantity)}
+                          />
                           <button
                             type="button"
                             onClick={() => handleQuantityChange(index, 1)}
+                            aria-label={`One more ${item.productName}`}
                             className="p-1 rounded-lg bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600"
                             disabled={item.quantity >= item.maxQuantity}
                           >

@@ -63,8 +63,8 @@ describe('searching and choosing', () => {
   });
 
   it('adds the scanned product, else the highlighted row, and nothing for an unknown barcode', () => {
-    expect(resolveEnter(items, '4806506820991', items[0])?.key).toBe('s-b');
-    expect(resolveEnter(items, 'brake', items[0])?.key).toBe('s-a');
+    expect(resolveEnter(items, '4806506820991', items[0])).toEqual({ item: items[1], scanned: true });
+    expect(resolveEnter(items, 'brake', items[0])).toEqual({ item: items[0], scanned: false });
     expect(resolveEnter(items, '480650682', items[0])).toBeUndefined();
     expect(resolveEnter(items, 'brake', undefined)).toBeUndefined();
   });
