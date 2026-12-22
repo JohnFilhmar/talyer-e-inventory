@@ -107,13 +107,15 @@ export function searchPickerItems(items: PickerItem[], search: string, motorcycl
  * @param items - What may be sold, before the motorcycle filter.
  * @param search - The text in the box.
  * @param highlighted - The highlighted row, when the list is open.
+ * @returns The product and whether its exact code was given, or undefined.
  */
 export function resolveEnter(
   items: PickerItem[],
   search: string,
   highlighted: PickerItem | undefined
-): PickerItem | undefined {
+): { item: PickerItem; scanned: boolean } | undefined {
   const exact = matchScannedCode(items, search, (item) => item.product);
-  if (exact) return exact;
-  return /^\d{8,}$/.test(search.trim()) ? undefined : highlighted;
+  if (exact) return { item: exact, scanned: true };
+  if (!highlighted || /^\d{8,}$/.test(search.trim())) return undefined;
+  return { item: highlighted, scanned: false };
 }
