@@ -103,7 +103,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           />
 
           {rightIcon && (
-            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none text-gray-400">
+            // Clicks fall through a plain icon to the input, but reach a button
+            // such as "show password".
+            <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none [&_button]:pointer-events-auto text-gray-400">
               {rightIcon}
             </div>
           )}

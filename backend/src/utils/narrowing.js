@@ -45,6 +45,19 @@ const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 export const asObjectId = (value) =>
   typeof value === 'string' && OBJECT_ID.test(value) ? value : null;
 
+const REQUEST_ID = /^[\w-]{8,100}$/;
+
+/**
+ * The key a client gives a create it may have to send twice. Clients mint it
+ * with `crypto.randomUUID()`, so it is an opaque token, not a document id:
+ * reading it with `asObjectId` refused every sale and job made offline.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+export const asRequestId = (value) =>
+  typeof value === 'string' && REQUEST_ID.test(value) ? value : null;
+
 /**
  * One of a fixed set, returned from that set.
  *

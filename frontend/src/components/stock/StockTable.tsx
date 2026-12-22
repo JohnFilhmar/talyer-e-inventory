@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
+import { EditablePrice } from './EditablePrice';
 import { Spinner } from '@/components/ui/Spinner';
 import { Stock, isPopulatedStockProduct, isPopulatedStockBranch, canReceiveStock } from '@/types/stock';
 
@@ -28,16 +29,6 @@ interface StockTableProps {
   onAdjust: (stock: Stock) => void;
   onHistory: (stock: Stock) => void;
   isAdmin?: boolean;
-}
-
-/**
- * Format price in Philippine Peso
- */
-function formatPrice(amount: number): string {
-  return new Intl.NumberFormat('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-  }).format(amount);
 }
 
 /**
@@ -251,7 +242,12 @@ export const StockTable: React.FC<StockTableProps> = ({
                     {available}
                   </td>
                   <td className="px-6 py-4 text-right text-gray-900 dark:text-gray-100">
-                    {formatPrice(stock.sellingPrice)}
+                    <EditablePrice
+                      stockId={stock._id}
+                      price={stock.sellingPrice}
+                      label={`${productName} at ${branchName}`}
+                      canEdit={isAdmin}
+                    />
                   </td>
                   <td className="px-6 py-4 text-center">
                     <Badge variant={status.variant} size="sm">
@@ -363,7 +359,12 @@ export const StockTable: React.FC<StockTableProps> = ({
                 <div>
                   <span className="text-gray-500 dark:text-gray-400">Price:</span>
                   <span className="ml-1 text-gray-900 dark:text-gray-100">
-                    {formatPrice(stock.sellingPrice)}
+                    <EditablePrice
+                      stockId={stock._id}
+                      price={stock.sellingPrice}
+                      label={`${productName} at ${branchName}`}
+                      canEdit={isAdmin}
+                    />
                   </span>
                 </div>
               </div>

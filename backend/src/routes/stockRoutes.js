@@ -283,6 +283,17 @@ router.get(
   stockController.getBranchStock
 );
 
+// GET /api/stock/branch/:branchId/sellable - Every sellable row at once, for New Sale
+router.get(
+  '/branch/:branchId/sellable',
+  protect,
+  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  checkBranchAccess,
+  branchIdValidation,
+  handleValidationErrors,
+  stockController.getSellableStock
+);
+
 // GET /api/stock/product/:productId - Get stock for specific product
 router.get(
   '/product/:productId',
@@ -331,6 +342,17 @@ router.put(
   adjustByIdValidation,
   handleValidationErrors,
   stockController.adjustById
+);
+
+// PATCH /api/stock/:id/price - Set this branch's price for the product
+router.patch(
+  '/:id/price',
+  protect,
+  authorize(USER_ROLES.ADMIN),
+  param('id').isMongoId().withMessage('Valid stock ID is required'),
+  body('sellingPrice').isFloat({ min: 0 }).withMessage('Selling price must be 0 or more').toFloat(),
+  handleValidationErrors,
+  stockController.updateStockPrice
 );
 
 export default router;

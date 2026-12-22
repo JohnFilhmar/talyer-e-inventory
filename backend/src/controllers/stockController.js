@@ -13,6 +13,8 @@ import { resolveBranchScope, canAccessBranch } from '../utils/branchScope.js';
 import { rankedProductIds } from '../utils/productRelevance.js';
 import { asObjectId, asDate, asEnum } from '../utils/narrowing.js';
 import { transactional } from '../utils/transaction.js';
+import { sendCompressedList } from '../utils/sendCompressed.js';
+import logger from '../utils/logger.js';
 import { escapeRegex } from '../utils/regex.js';
 import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
 
@@ -1552,4 +1554,75 @@ export const getMovementsByBranch = asyncHandler(async (req, res) => {
     total,
     `Movements for ${branch.name} retrieved successfully`
   );
+});
+
+/**
+ * @desc    Every sellable stock row of a branch in one response
+ * @route   GET /api/stock/branch/:branchId/sellable
+ * @access  Private (Admin, Salesperson of the branch)
+ *
+ * For the New Sale picker, which searches the whole branch on the device. It
+ * read the paginated list instead: 2,000 products were 21 requests in a row,
+ * some 18 seconds during which nothing could be picked or scanned. Rows carry
+ * only what selling needs, and never cost, for any role.
+ */
+export const getSellableStock = asyncHandler(async (req, res) => {
+  const branchId = asObjectId(req.params.branchId);
+  if (!branchId) {
+    return ApiResponse.error(res, 400, 'Invalid branch ID');
+  }
+
+  const rows = await Stock.find({ branch: branchId })
+    .select('product branch quantity reservedQuantity sellingPrice reorderPoint reorderQuantity location')
+    .populate({
+      path: 'product',
+      match: { isActive: true },
+      select: 'sku name brand productModel barcode motorcycleModels isActive',
+      options: { lean: true },
+      populate: { path: 'motorcycleModels', select: 'make model yearFrom yearTo code', options: { lean: true } },
+    })
+    .lean();
+
+  return sendCompressedList(
+    req,
+    res,
+    rows
+      .filter((row) => row.product)
+      .map((row) => ({ ...row, available: Math.max(0, row.quantity - row.reservedQuantity) }))
+      .sort((a, b) => a.product.name.localeCompare(b.product.name))
+  );
+});
+
+/**
+ * @desc    Set what one branch charges for a product
+ * @route   PATCH /api/stock/:id/price
+ * @access  Private (Admin only)
+ *
+ * Only this branch's row changes: the catalog price and other branches keep
+ * theirs, and orders already made keep the price they were sold at.
+ */
+export const updateStockPrice = asyncHandler(async (req, res) => {
+  const { sellingPrice } = req.body;
+
+  const stock = await Stock.findById(req.params.id);
+  if (!stock) {
+    return ApiResponse.error(res, 404, 'Stock record not found');
+  }
+
+  const from = stock.sellingPrice;
+  stock.sellingPrice = sellingPrice;
+  await stock.save();
+
+  // Prices have no history table, so the log is the record of who changed one.
+  logger.info(
+    { stockId: String(stock._id), userId: String(req.user._id), from, to: sellingPrice },
+    'branch price changed'
+  );
+  await CacheUtil.delPattern('cache:stock:*');
+
+  await stock.populate([
+    { path: 'product', select: 'sku name brand sellingPrice' },
+    { path: 'branch', select: 'name code' },
+  ]);
+  return ApiResponse.success(res, 200, 'Price updated', stock);
 });

@@ -11,3 +11,4 @@ export { LowStockAlert } from './LowStockAlert';
 export { StockMovementBadge } from './StockMovementBadge';
 export { StockMovementTable } from './StockMovementTable';
 export { StockHistoryModal } from './StockHistoryModal';
+export { EditablePrice } from './EditablePrice';

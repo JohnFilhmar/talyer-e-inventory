@@ -60,7 +60,10 @@ export async function withOfflineScopedList<T extends OfflineRecord>(
 ): Promise<T[]> {
   try {
     const rows = await queryFn();
-    await cacheList(store, rows);
+    // Not awaited: writing thousands of rows takes a slow phone a noticeable
+    // time, and the screen already has what it needs. A failed write only means
+    // the previous copy is what an offline device falls back to.
+    void cacheList(store, rows).catch(() => undefined);
     return rows;
   } catch (error) {
     if (isNetworkError(error)) {

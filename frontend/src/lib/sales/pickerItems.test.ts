@@ -3,9 +3,9 @@ import {
   buildPickerItems,
   resolveEnter,
   searchPickerItems,
-  type PickerCatalogProduct,
   type PickerStockRow,
 } from './pickerItems';
+import type { SellableProduct } from '@/types/product';
 
 const row = (id: string, available: number, price = 100): PickerStockRow => ({
   _id: `s-${id}`,
@@ -13,7 +13,7 @@ const row = (id: string, available: number, price = 100): PickerStockRow => ({
   available,
   sellingPrice: price,
 });
-const product = (id: string, price = 90): PickerCatalogProduct => ({
+const product = (id: string, price = 90): SellableProduct => ({
   _id: id,
   name: `P${id}`,
   sku: `SKU-${id}`,

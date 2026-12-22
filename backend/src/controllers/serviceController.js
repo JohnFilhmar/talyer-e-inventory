@@ -9,7 +9,7 @@ import CacheUtil from '../utils/cache.js';
 import { PAGINATION, USER_ROLES } from '../config/constants.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMovement.js';
 import { roundCurrency } from '../utils/currency.js';
-import { asObjectId } from '../utils/narrowing.js';
+import { asObjectId, asRequestId } from '../utils/narrowing.js';
 import { canAccessBranch } from '../utils/branchScope.js';
 import { transactional } from '../utils/transaction.js';
 import { allWordsFilter } from '../utils/textSearch.js';
@@ -239,7 +239,7 @@ export const createServiceOrder = transactional(async (req, res) => {
   // key cannot be used to read an order from a branch the caller cannot reach.
   if (clientRequestId) {
     // Narrowed at the sink, the same as the sales path. See utils/narrowing.js.
-    const replayKey = asObjectId(clientRequestId);
+    const replayKey = asRequestId(clientRequestId);
     const replayBranch = asObjectId(branch);
     if (!replayKey || !replayBranch) {
       return ApiResponse.error(res, 400, 'Invalid clientRequestId or branch');

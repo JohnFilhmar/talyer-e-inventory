@@ -17,6 +17,7 @@ const currency = new Intl.NumberFormat('en-PH', { style: 'currency', currency: '
 interface ProductPickerProps {
   /** What may be sold at the branch (buildPickerItems). */
   items: PickerItem[];
+  /** The items are on their way. Typing and the motorcycle filter work meanwhile. */
   isLoading: boolean;
   /** Units of a product already on the sale; 0 when it is not. */
   quantityInCart: (productId: string) => number;
@@ -89,6 +90,7 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
         event.preventDefault();
         const choice = resolveEnter(items, search, isOpen ? rows[active] : undefined);
         if (choice) add(choice.item, choice.scanned);
+        else if (isLoading) setMessage('Products are still loading. Try again in a moment.');
         else if (search.trim()) setMessage(`Nothing to sell here matches "${search.trim()}".`);
         break;
       }
@@ -121,7 +123,6 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
             setIsOpen(next !== '');
           }}
           isLoading={motorcycleModelsLoading}
-          disabled={isLoading}
           placeholder="Any motorcycle"
           emptyOptionLabel="Any motorcycle"
         />
@@ -139,7 +140,7 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
           aria-autocomplete="list"
           aria-activedescendant={isOpen && rows.length > 0 ? `${listId}-${active}` : undefined}
           autoComplete="off"
-          placeholder={isLoading ? 'Loading products...' : 'Name, brand, SKU, barcode or motorcycle...'}
+          placeholder="Name, brand, SKU, barcode or motorcycle..."
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
@@ -150,7 +151,6 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
           onFocus={() => setIsOpen(true)}
           onClick={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          disabled={isLoading}
           className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         />
         {search && (
@@ -168,7 +168,7 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
           </button>
         )}
 
-        {isOpen && !isLoading && (
+        {isOpen && (
           <div className="absolute z-20 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg">
             <ul ref={listRef} id={listId} role="listbox" aria-label="Products" className="max-h-80 overflow-y-auto">
               {rows.map((item, index) => {
@@ -200,7 +200,11 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
                     </div>
                     <div className="shrink-0 text-right">
                       <p className="font-medium text-green-600 dark:text-green-400">
-                        {currency.format(item.sellingPrice)}
+                        {item.sellingPrice > 0 ? (
+                          currency.format(item.sellingPrice)
+                        ) : (
+                          <span className="text-amber-600 dark:text-amber-400">No price</span>
+                        )}
                       </p>
                       {inCart > 0 && <p className="text-xs text-blue-600 dark:text-blue-400">{inCart} on this sale</p>}
                     </div>
@@ -210,7 +214,9 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
             </ul>
             {rows.length === 0 && (
               <p className="p-4 text-center text-sm text-gray-500">
-                {motorcycle ? 'Nothing to sell here fits this motorcycle and search.' : 'No products found.'}
+                {isLoading
+                  ? 'Loading products...'
+                  : motorcycle ? 'Nothing to sell here fits this motorcycle and search.' : 'No products found.'}
               </p>
             )}
             {matches.length > rows.length && (

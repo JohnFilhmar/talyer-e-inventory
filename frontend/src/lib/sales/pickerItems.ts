@@ -1,7 +1,7 @@
 import { rankByQuery } from '@/lib/search/rankByQuery';
 import { matchScannedCode } from '@/lib/scanner/matchScannedCode';
 import { isPopulatedMotorcycleModel, motorcycleModelLabel } from '@/types/motorcycleModel';
-import type { Product } from '@/types/product';
+import type { SellableProduct } from '@/types/product';
 import type { Stock, StockProduct } from '@/types/stock';
 
 /** One product the New Sale picker can add, with the price and stock it sells at. */
@@ -18,12 +18,6 @@ export interface PickerItem {
 
 /** The stock row fields the picker reads. */
 export type PickerStockRow = Pick<Stock, '_id' | 'product' | 'available' | 'sellingPrice'>;
-
-/** The product fields the picker reads. */
-export type PickerCatalogProduct = Pick<
-  Product,
-  '_id' | 'name' | 'sku' | 'sellingPrice' | 'barcode' | 'brand' | 'productModel' | 'motorcycleModels'
->;
 
 const isPopulated = (product: Stock['product']): product is StockProduct =>
   typeof product === 'object' && product !== null;
@@ -43,7 +37,7 @@ const isPopulated = (product: Stock['product']): product is StockProduct =>
  */
 export function buildPickerItems(
   branchStock: PickerStockRow[] | undefined,
-  catalog: PickerCatalogProduct[] | undefined,
+  catalog: SellableProduct[] | undefined,
   sellWithoutStock: boolean
 ): PickerItem[] {
   const rows: PickerItem[] = (branchStock ?? []).flatMap((stock) =>

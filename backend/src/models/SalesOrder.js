@@ -164,6 +164,22 @@ const salesOrderSchema = new mongoose.Schema(
       index: true
     },
     completedAt: Date,
+    // Units taken off the order before it was completed and paid, or the whole
+    // order. Written only by utils/salesVoid.js. The lines themselves shrink or
+    // go, so this is the only record of what was removed, why and by whom.
+    voids: [{
+      items: [{
+        product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+        sku: String,
+        name: String,
+        quantity: { type: Number, required: true, min: [1, 'Void quantity must be at least 1'] },
+        unitPrice: { type: Number, required: true, min: 0 }
+      }],
+      wholeOrder: { type: Boolean, default: false },
+      reason: { type: String, required: true, maxlength: [300, 'Reason cannot exceed 300 characters'] },
+      processedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      createdAt: { type: Date, default: Date.now }
+    }],
     // Refunds (GAP-050). Embedded so a refund is reported in the same
     // sales data as the sale it reverses. Written only by
     // utils/salesRefund.js, which computes every amount.

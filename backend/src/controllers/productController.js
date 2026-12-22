@@ -1,6 +1,7 @@
 import Product from '../models/Product.js';
 import logger from '../utils/logger.js';
 import Category from '../models/Category.js';
+import { sendCompressedList } from '../utils/sendCompressed.js';
 import MotorcycleModel from '../models/MotorcycleModel.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
@@ -779,4 +780,21 @@ export const deleteProductImage = asyncHandler(async (req, res) => {
   await CacheUtil.del(CacheUtil.generateKey('product', id));
 
   return ApiResponse.success(res, 200, 'Image deleted successfully', product);
+});
+
+/**
+ * @desc    Every active product in one response, with what selling needs
+ * @route   GET /api/products/sellable
+ * @access  Private (staff)
+ *
+ * For New Sale at a branch that sells without stock, which offers products it
+ * has never stocked. Never carries cost.
+ */
+export const getSellableProducts = asyncHandler(async (req, res) => {
+  const products = await Product.find({ isActive: true })
+    .select('sku name brand productModel barcode sellingPrice motorcycleModels')
+    .populate({ path: 'motorcycleModels', select: MOTORCYCLE_MODEL_SELECT, options: { lean: true } })
+    .sort({ name: 1 })
+    .lean();
+  return sendCompressedList(req, res, products);
 });

@@ -3,6 +3,7 @@
 import React from 'react';
 import { Package, AlertTriangle, CheckCircle, XCircle, Minus, Plus } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { EditablePrice } from '@/components/stock/EditablePrice';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
@@ -15,11 +16,6 @@ interface ProductBranchStockProps {
   onAdjust: (row: ProductBranchStockRow, direction: 1 | -1) => void;
   /** Rendered at the right of the header, e.g. the Add Stock to Branch control. */
   headerAction?: React.ReactNode;
-}
-
-/** Format price in Philippine Peso. */
-function formatPrice(amount: number): string {
-  return new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount);
 }
 
 /** Status badge for one branch's stock. */
@@ -156,7 +152,7 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productI
                         {row.availableQuantity}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-right text-gray-900 dark:text-gray-100">
-                        {formatPrice(row.sellingPrice)}
+                        <EditablePrice stockId={row._id} price={row.sellingPrice} label={`this product at ${branchName(row)}`} canEdit />
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-center">
                         <Badge variant={status.variant} size="sm">
@@ -208,7 +204,7 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productI
                       <span className="text-gray-500 dark:text-gray-400">Reserved:</span> {row.reservedQuantity}
                     </div>
                     <div>
-                      <span className="text-gray-500 dark:text-gray-400">Price:</span> {formatPrice(row.sellingPrice)}
+                      <span className="text-gray-500 dark:text-gray-400">Price:</span> <EditablePrice stockId={row._id} price={row.sellingPrice} label={`this product at ${branchName(row)}`} canEdit />
                     </div>
                   </div>
                   <div className="mt-3 flex justify-end">

@@ -9,6 +9,7 @@ import type {
   SalesOrderListParams,
   OrderRefund,
   RefundOrderPayload,
+  VoidOrderPayload,
 } from '@/types/sales';
 
 /**
@@ -144,6 +145,17 @@ export const salesService = {
 
     if (!data.success || !data.data) {
       throw new Error(data.message ?? 'Failed to record refund');
+    }
+
+    return data.data;
+  },
+
+  /** Void units, or the whole order, before it is completed and paid. */
+  async voidOrder(id: string, payload: VoidOrderPayload): Promise<SalesOrder> {
+    const { data } = await apiClient.post<ApiResponse<SalesOrder>>(`/sales/${id}/voids`, payload);
+
+    if (!data.success || !data.data) {
+      throw new Error(data.message ?? 'Failed to record void');
     }
 
     return data.data;
