@@ -8,7 +8,6 @@ import { z } from 'zod';
 import {
   ShoppingCart,
   ArrowLeft,
-  Search,
   Plus,
   Minus,
   Trash2,
@@ -18,7 +17,6 @@ import {
   MapPin,
   Calculator,
   Camera,
-  Bike,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
@@ -26,26 +24,18 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBranch, useBranches } from '@/hooks/useBranches';
 import { useAllActiveProducts } from '@/hooks/useProducts';
 import { buildPickerItems, type PickerItem } from '@/lib/sales/pickerItems';
+import { ProductPicker } from '@/components/sales';
 import { useStockByBranch } from '@/hooks/useStock';
 import { useCreateSalesOrder } from '@/hooks/useSales';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
-import { Spinner } from '@/components/ui/Spinner';
 import { BarcodeScanner } from '@/components/scanner/BarcodeScanner';
-import { Combobox, type ComboboxOption } from '@/components/ui/Combobox';
-import { useActiveMotorcycleModels, groupByMake } from '@/hooks/useMotorcycleModels';
-import { MotorcycleModelBadges } from '@/components/motorcycle-models';
-import {
-  isPopulatedMotorcycleModel,
-  motorcycleModelLabel,
-} from '@/types/motorcycleModel';
 import {
   PAYMENT_METHOD_OPTIONS,
   calculateOrderTotals,
   normalizePhoneNumber,
 } from '@/types/sales';
 import type { Stock, StockProduct } from '@/types/stock';
-import { rankByQuery } from '@/lib/search/rankByQuery';
 import { matchScannedCode } from '@/lib/scanner/matchScannedCode';
 import type { CreateSalesOrderPayload } from '@/types/sales';
 import { resolveBranchId } from '@/types/auth';
@@ -122,18 +112,10 @@ export default function NewSalePage() {
   const router = useRouter();
   const { user, isAdmin } = useAuth();
   
-  // State for product search
-  const [productSearch, setProductSearch] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   // Last scan outcome, shown under the scanner. Without it a scan that matches
   // nothing is completely silent and reads as the camera being broken.
   const [scanFeedback, setScanFeedback] = useState<string | null>(null);
-  const [showProductDropdown, setShowProductDropdown] = useState(false);
-  // "Fits motorcycle" narrows the picker to parts for one bike. Single-select,
-  // not multi: at the counter there is one customer with one motorcycle in
-  // front of you.
-  const [motorcycleFilter, setMotorcycleFilter] = useState('');
-  
   // Local state for order items (with display info)
   const [orderItems, setOrderItems] = useState<LocalOrderItem[]>([]);
 
@@ -170,25 +152,6 @@ export default function NewSalePage() {
   const pickerItems = useMemo(
     () => buildPickerItems(branchStock, catalog, sellWithoutStock),
     [branchStock, catalog, sellWithoutStock]
-  );
-
-  // Motorcycle models for the fitment dropdown. Read through the offline
-  // mirror like everything else on this screen, so the filter still works on a
-  // dropped connection.
-  const { data: motorcycleModels, isLoading: motorcycleModelsLoading } =
-    useActiveMotorcycleModels();
-
-  // Grouped by make and pre-sorted so the combobox can render make headings.
-  const motorcycleOptions = useMemo<ComboboxOption[]>(
-    () =>
-      groupByMake(motorcycleModels ?? []).flatMap(({ make, models }) =>
-        models.map((motorcycleModel) => ({
-          value: motorcycleModel._id,
-          label: motorcycleModelLabel(motorcycleModel),
-          group: make,
-        }))
-      ),
-    [motorcycleModels]
   );
 
   // Create order mutation
@@ -266,44 +229,13 @@ export default function NewSalePage() {
     return Math.max(0, orderTotals.total - amountPaid);
   }, [amountPaid, orderTotals.total]);
 
-  // Filter stock by the fitment dropdown and the search box.
-  //
-  // The two are independent: picking a motorcycle alone lists everything that
-  // fits it (no typing required), typing alone searches the whole branch, and
-  // both together narrow to parts for that bike matching the text.
-  //
-  // Search is "mixed" — the same box matches a part (name, SKU, barcode, the
-  // manufacturer's model designation) and a motorcycle ("Click 125i"), so a
-  // salesperson does not have to decide which kind of thing they are typing
-  // before they type it.
-  const filteredStock = useMemo(() => {
-    if (!productSearch && !motorcycleFilter) return [];
+  const quantityInCart = useCallback(
+    (productId: string) => orderItems.find((item) => item.product === productId)?.quantity ?? 0,
+    [orderItems]
+  );
 
-    // pickerItems already holds only what may be sold (see buildPickerItems).
-    const available = pickerItems.filter((item) => {
-      if (!motorcycleFilter) return true;
-      return (item.product.motorcycleModels ?? [])
-        .filter(isPopulatedMotorcycleModel)
-        .some((m) => m._id === motorcycleFilter);
-    });
-
-    // Ranked before the cut to ten, so the best match is never the one dropped,
-    // with the server's forgiving rules: words run together, typos, best first.
-    return rankByQuery(available, productSearch, (item) => {
-      const product = item.product;
-      return [
-        product.name,
-        product.brand,
-        product.sku,
-        product.productModel,
-        product.barcode,
-        ...(product.motorcycleModels ?? []).filter(isPopulatedMotorcycleModel).map(motorcycleModelLabel),
-      ];
-    }).slice(0, 10);
-  }, [pickerItems, productSearch, motorcycleFilter]);
-
-  // Handle adding a product to order
-  const handleAddProduct = useCallback((stock: PickerItem) => {
+  // Adds one unit and says what happened, for the picker and scanner to show.
+  const handleAddProduct = useCallback((stock: PickerItem): string => {
     const product = stock.product;
     // Selling without stock lifts the cap; the server lets stock go negative.
     const maxQuantity = sellWithoutStock ? Number.MAX_SAFE_INTEGER : stock.available;
@@ -316,28 +248,27 @@ export default function NewSalePage() {
     if (existingIndex >= 0) {
       // Increase quantity if not exceeding available
       const currentQty = orderItems[existingIndex].quantity;
-      if (currentQty < maxQuantity) {
-        setOrderItems(prev => prev.map((item, idx) => 
-          idx === existingIndex 
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        ));
+      if (currentQty >= maxQuantity) {
+        return `All ${maxQuantity} available ${product.name} are already on this sale.`;
       }
-    } else {
-      // Add new item
-      setOrderItems(prev => [...prev, {
-        product: product._id,
-        productName: product.name,
-        productSku: product.sku,
-        quantity: 1,
-        unitPrice: stock.sellingPrice,
-        maxQuantity,
-        discount: 0,
-      }]);
+      setOrderItems(prev => prev.map((item, idx) => 
+        idx === existingIndex 
+          ? { ...item, quantity: item.quantity + 1 }
+          : item
+      ));
+      return `${product.name}: ${currentQty + 1} on this sale.`;
     }
 
-    setProductSearch('');
-    setShowProductDropdown(false);
+    setOrderItems(prev => [...prev, {
+      product: product._id,
+      productName: product.name,
+      productSku: product.sku,
+      quantity: 1,
+      unitPrice: stock.sellingPrice,
+      maxQuantity,
+      discount: 0,
+    }]);
+    return `Added ${product.name}.`;
   }, [orderItems, sellWithoutStock]);
 
   // Resolve a scanned barcode against the branch stock already loaded for the
@@ -360,8 +291,7 @@ export default function NewSalePage() {
       return;
     }
 
-    handleAddProduct(match);
-    setScanFeedback(`Added ${match.product.name}.`);
+    setScanFeedback(handleAddProduct(match));
   }, [pickerItems, branchStock, handleAddProduct]);
 
   // Handle quantity change
@@ -562,105 +492,14 @@ export default function NewSalePage() {
                 </div>
               )}
 
-              {/* Fits-motorcycle filter. Sits above the search box because it
-                  is asked first at the counter — "what bike?" then "what
-                  part?" — and on its own it lists every part for that bike
-                  with nothing typed. */}
-              {activeBranchId && (
-                <div className="mb-3">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    <Bike className="w-4 h-4 inline mr-1" />
-                    Fits motorcycle
-                  </label>
-                  <Combobox
-                    options={motorcycleOptions}
-                    value={motorcycleFilter}
-                    onChange={(next) => {
-                      setMotorcycleFilter(next);
-                      setShowProductDropdown(true);
-                    }}
-                    isLoading={motorcycleModelsLoading}
-                    disabled={stockLoading}
-                    placeholder="Any motorcycle"
-                    emptyOptionLabel="Any motorcycle"
-                  />
-                </div>
-              )}
-
-              {/* Product Search */}
               {activeBranchId ? (
-                <div className="relative mb-4">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by product, SKU, barcode or motorcycle..."
-                    value={productSearch}
-                    onChange={(e) => {
-                      setProductSearch(e.target.value);
-                      setShowProductDropdown(true);
-                    }}
-                    onFocus={() => setShowProductDropdown(true)}
-                    className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                    disabled={stockLoading}
-                  />
-
-                  {/* Search Results Dropdown. Opens on a picked motorcycle as
-                      well as on typed text — a fitment alone is a complete
-                      query, so requiring two characters would hide the results
-                      the dropdown was just told to show. */}
-                  {showProductDropdown && (productSearch.length >= 2 || !!motorcycleFilter) && (
-                    <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg max-h-64 overflow-y-auto">
-                      {stockLoading ? (
-                        <div className="p-4 text-center">
-                          <Spinner size="sm" />
-                          <span className="ml-2 text-sm text-gray-500">Loading...</span>
-                        </div>
-                      ) : filteredStock.length > 0 ? (
-                        filteredStock.map((stock) => {
-                          const product = stock.product;
-                          return (
-                            <button
-                              key={stock.key}
-                              type="button"
-                              onClick={() => handleAddProduct(stock)}
-                              className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-700 border-b border-gray-100 dark:border-gray-700 last:border-b-0"
-                            >
-                              <div className="flex items-center justify-between">
-                                <div className="min-w-0">
-                                  <p className="font-medium text-gray-900 dark:text-gray-100">
-                                    {product.name}
-                                  </p>
-                                  <p className="text-sm text-gray-500">
-                                    SKU: {product.sku} |{' '}
-                                    {stock.stocked ? `Available: ${stock.available}` : 'Not stocked here'}
-                                  </p>
-                                  {/* Fitment on the row itself: with a mixed
-                                      search, a result can match on the bike
-                                      rather than the part name, and without
-                                      this the match looks arbitrary. */}
-                                  <MotorcycleModelBadges
-                                    motorcycleModels={product.motorcycleModels}
-                                    max={3}
-                                    className="mt-1"
-                                  />
-                                </div>
-                                <span className="font-medium text-green-600 dark:text-green-400">
-                                  {formatCurrency(stock.sellingPrice)}
-                                </span>
-                              </div>
-                            </button>
-                          );
-                        })
-                      ) : (
-                        <div className="p-4 text-center text-gray-500">
-                          {motorcycleFilter
-                            ? 'No products in stock for this motorcycle'
-                            : 'No products found'}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                <ProductPicker
+                  key={activeBranchId}
+                  items={pickerItems}
+                  isLoading={stockLoading}
+                  quantityInCart={quantityInCart}
+                  onAdd={handleAddProduct}
+                />
               ) : (
                 <Alert variant="info" className="mb-4">
                   Please select a branch to search for products.
@@ -1052,14 +891,6 @@ export default function NewSalePage() {
           </div>
         </div>
       </form>
-
-      {/* Click outside to close dropdown */}
-      {showProductDropdown && (
-        <div
-          className="fixed inset-0 z-0"
-          onClick={() => setShowProductDropdown(false)}
-        />
-      )}
     </div>
   );
 }

@@ -1,9 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { salesService } from '@/lib/services/salesService';
 import { withOfflinePaginatedList } from '@/lib/offline/offlineQuery';
 import { isOffline, readCachedById, readCachedList } from '@/lib/offline/cache';
 import { enqueueSalesOrder, listOutbox, type SaleOutboxEntry } from '@/lib/offline/outbox';
 import { isNetworkError } from '@/lib/apiClient';
+import { matchesOrderFilters } from '@/lib/sales/orderSearch';
 import type {
   SalesOrder,
   SalesStats,
@@ -49,16 +50,24 @@ export function useSalesOrders(params: SalesOrderListParams = {}) {
     // Newest-first, ahead of server rows, because a queued order is by
     // definition the most recent thing that happened.
     queryFn: async () => {
-      const response = await withOfflinePaginatedList('salesOrders', () =>
+      const answer = await withOfflinePaginatedList('salesOrders', () =>
         salesService.getAll(params)
       );
+      // No pagination means the rows are the offline copy, which nothing filtered.
+      const response = answer.pagination
+        ? answer
+        : { ...answer, data: answer.data.filter((order) => matchesOrderFilters(order, params)) };
+      // Queued orders lead the first page only, or they would repeat on every page.
+      if ((params.page ?? 1) > 1) return response;
       const queued = await listOutbox();
-      const optimistic = await Promise.all(
-        queued
-          .filter((entry): entry is SaleOutboxEntry => entry.kind === 'sale')
-          .sort((a, b) => b.createdAt - a.createdAt)
-          .map(buildOptimisticSalesOrder)
-      );
+      const optimistic = (
+        await Promise.all(
+          queued
+            .filter((entry): entry is SaleOutboxEntry => entry.kind === 'sale')
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .map(buildOptimisticSalesOrder)
+        )
+      ).filter((order) => matchesOrderFilters(order, params));
 
       if (optimistic.length === 0) return response;
 
@@ -75,6 +84,9 @@ export function useSalesOrders(params: SalesOrderListParams = {}) {
 
       return { ...response, data: [...optimistic, ...serverRows], pagination };
     },
+    // Keep the last rows on screen while a new search loads, so the table does
+    // not blink to a spinner between keystrokes.
+    placeholderData: keepPreviousData,
     staleTime: 30 * 1000, // 30 seconds
   });
 }

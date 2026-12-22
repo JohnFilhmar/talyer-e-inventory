@@ -13,6 +13,7 @@ import {
   isPopulatedOrderBranch,
   formatPhoneDisplay,
 } from '@/types/sales';
+import { summarizeItems } from '@/lib/sales/orderSearch';
 
 interface SalesOrderTableProps {
   orders: SalesOrder[];
@@ -20,6 +21,10 @@ interface SalesOrderTableProps {
   sortField: string;
   sortOrder: 'asc' | 'desc';
   onSortChange: (field: string) => void;
+  /** The active search, so each row can lead with the product that matched. */
+  search?: string;
+  /** Shown under "no orders" when filters are on, to clear them. */
+  onClearFilters?: () => void;
 }
 
 /**
@@ -140,6 +145,8 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
   sortField,
   sortOrder,
   onSortChange,
+  search = '',
+  onClearFilters,
 }) => {
   if (isLoading) {
     return (
@@ -155,7 +162,14 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
   if (orders.length === 0) {
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-8 text-center">
-        <p className="text-gray-500 dark:text-gray-400">No sales orders found.</p>
+        <p className="text-gray-500 dark:text-gray-400">
+          {search ? `No sales orders match "${search}".` : 'No sales orders found.'}
+        </p>
+        {onClearFilters && (
+          <Button variant="secondary" size="sm" onClick={onClearFilters} className="mt-3">
+            Clear filters
+          </Button>
+        )}
       </div>
     );
   }
@@ -188,7 +202,7 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
               <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                 Branch
               </th>
-              <th className="px-4 py-3 text-center text-sm font-medium text-gray-500 dark:text-gray-400">
+              <th className="px-4 py-3 text-left text-sm font-medium text-gray-500 dark:text-gray-400">
                 Items
               </th>
               <th className="px-4 py-3 text-right">
@@ -227,9 +241,12 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                 className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <td className="px-4 py-3">
-                  <span className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <Link
+                    href={`/sales/${order._id}`}
+                    className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline"
+                  >
                     {order.orderNumber}
-                  </span>
+                  </Link>
                 </td>
                 <td className="px-4 py-3">
                   <div>
@@ -248,9 +265,12 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                     {isPopulatedOrderBranch(order.branch) ? order.branch.name : '-'}
                   </span>
                 </td>
-                <td className="px-4 py-3 text-center">
-                  <span className="text-sm text-gray-600 dark:text-gray-400">
-                    {order.items.length}
+                <td className="px-4 py-3 max-w-64">
+                  <span
+                    className="block truncate text-sm text-gray-600 dark:text-gray-400"
+                    title={order.items.map((item) => `${item.name} x${item.quantity}`).join(', ')}
+                  >
+                    {summarizeItems(order.items, search)}
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -299,18 +319,21 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
           <div key={order._id} className="p-4 space-y-3">
             <div className="flex items-start justify-between">
               <div>
-                <p className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
+                <Link
+                  href={`/sales/${order._id}`}
+                  className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline"
+                >
                   {order.orderNumber}
-                </p>
+                </Link>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
                   {order.customer.name}
                 </p>
+                <p className="text-xs text-gray-500">{summarizeItems(order.items, search)}</p>
               </div>
               <div className="text-right">
                 <p className="font-medium text-gray-900 dark:text-gray-100">
                   {formatCurrency(order.total)}
                 </p>
-                <p className="text-xs text-gray-500">{order.items.length} items</p>
               </div>
             </div>
 

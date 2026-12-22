@@ -8,16 +8,40 @@ import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
 import { PAGINATION, USER_ROLES } from '../config/constants.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMovement.js';
-import { getReportingPeriodBounds } from '../utils/reportingPeriod.js';
+import { createdAtRange, getReportingPeriodBounds } from '../utils/reportingPeriod.js';
 import { canAccessBranch } from '../utils/branchScope.js';
-import { asDate, asEnum, asObjectId } from '../utils/narrowing.js';
+import { asEnum, asObjectId } from '../utils/narrowing.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { refundSalesOrder, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
 import { transactional } from '../utils/transaction.js';
 // The fields a list may be ordered by. `sortBy` is used as an object key, so an
 // allow-list is what keeps an arbitrary string out of that position; anything
 // outside it is rejected by the route rather than silently ignored.
-export const SALES_SORT_FIELDS = ['createdAt', 'orderNumber', 'total', 'status'];
+export const SALES_SORT_FIELDS = ['createdAt', 'orderNumber', 'customer.name', 'total', 'status'];
+
+/** The shops' timezone: "today", "this month" and picked dates are read in it. */
+const reportTimeZone = () => process.env.REPORT_TIMEZONE || 'Asia/Manila';
+
+/**
+ * Filter for the sales search box. Every word must appear on the order: its
+ * number, customer name or phone, or the name or SKU of a product on it. The
+ * whole text may instead be the exact barcode of a product on the order, which
+ * is what scanning into the box sends; orders do not store barcodes, so that
+ * goes through the product.
+ *
+ * @param {string} search
+ * @returns {Promise<object|null>} null when there is nothing to search for.
+ */
+const salesSearchFilter = async (search) => {
+  const text = String(search).trim();
+  const words = allWordsFilter(text, [
+    'orderNumber', 'customer.name', 'customer.phone', 'items.name', 'items.sku',
+  ]);
+  const scanned = text ? await Product.find({ barcode: text }).distinct('_id') : [];
+  if (scanned.length === 0) return words;
+  const onOrder = { 'items.product': { $in: scanned } };
+  return words ? { $or: [words, onOrder] } : onOrder;
+};
 import { completeSalesOrder, recordSaleTransaction } from '../utils/salesCompletion.js';
 import { allWordsFilter } from '../utils/textSearch.js';
 
@@ -64,20 +88,16 @@ export const getSalesOrders = asyncHandler(async (req, res) => {
     query['payment.status'] = paymentStatus;
   }
 
-  if (startDate || endDate) {
-    query.createdAt = {};
-    if (startDate) query.createdAt.$gte = new Date(startDate);
-    if (endDate) query.createdAt.$lte = new Date(endDate);
-  }
+  const createdAt = createdAtRange(startDate, endDate, reportTimeZone());
+  if (createdAt) query.createdAt = createdAt;
 
   // Server-side search. The list page filtered client-side, which only ever
   // searched the page already fetched: an order number on page three was
   // invisible from page one, and the UI gave no sign it was looking at a
   // subset. Escaped, because this reaches a $regex.
   if (search) {
-    // Every word must appear in one of these fields (utils/textSearch.js).
-    const words = allWordsFilter(search, ['orderNumber', 'customer.name', 'customer.phone']);
-    if (words) query.$and = [...(query.$and ?? []), ...words.$and];
+    const matches = await salesSearchFilter(search);
+    if (matches) query.$and = [matches];
   }
 
   // Pagination
@@ -154,11 +174,8 @@ export const getSalesOrdersByBranch = asyncHandler(async (req, res) => {
     query.status = status;
   }
   
-  if (startDate || endDate) {
-    query.createdAt = {};
-    if (startDate) query.createdAt.$gte = new Date(startDate);
-    if (endDate) query.createdAt.$lte = new Date(endDate);
-  }
+  const createdAt = createdAtRange(startDate, endDate, reportTimeZone());
+  if (createdAt) query.createdAt = createdAt;
 
   // Pagination
   const pageNum = parseInt(page);
@@ -731,11 +748,8 @@ export const getSalesStatistics = asyncHandler(async (req, res) => {
   // Date filter. An unparseable date is `Invalid Date`, which Mongoose casts
   // into the filter as null rather than rejecting, so the range would silently
   // stop meaning what it says.
-  if (startDate || endDate) {
-    query.createdAt = {};
-    if (startDate) query.createdAt.$gte = asDate(startDate);
-    if (endDate) query.createdAt.$lte = asDate(endDate);
-  }
+  const createdAt = createdAtRange(startDate, endDate, reportTimeZone());
+  if (createdAt) query.createdAt = createdAt;
 
   // "Today" and "this month" are wall-clock concepts, so they need a timezone.
   // The container runs UTC, and Manila is UTC+8 — computing these in UTC would
@@ -743,7 +757,7 @@ export const getSalesStatistics = asyncHandler(async (req, res) => {
   // against the previous day. REPORT_TIMEZONE defaults to the timezone the
   // seeded branches use.
   const { startOfToday, startOfMonth } = getReportingPeriodBounds(
-    process.env.REPORT_TIMEZONE || 'Asia/Manila'
+    reportTimeZone()
   );
 
   // Revenue is net of refunds (GAP-050): a refund is reported in the same
