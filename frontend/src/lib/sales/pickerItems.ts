@@ -1,3 +1,6 @@
+import { rankByQuery } from '@/lib/search/rankByQuery';
+import { matchScannedCode } from '@/lib/scanner/matchScannedCode';
+import { isPopulatedMotorcycleModel, motorcycleModelLabel } from '@/types/motorcycleModel';
 import type { Product } from '@/types/product';
 import type { Stock, StockProduct } from '@/types/stock';
 
@@ -69,4 +72,48 @@ export function buildPickerItems(
       stocked: false,
     }));
   return [...rows, ...unstocked];
+}
+
+/**
+ * Picker items for what is typed and the chosen motorcycle, best match first.
+ * One search covers the part (name, brand, SKU, model, barcode) and the bikes
+ * it fits, so nobody has to decide which kind of thing they are typing.
+ *
+ * @param items - What may be sold.
+ * @param search - The search text; blank keeps every item in its own order.
+ * @param motorcycleId - Only items fitting this motorcycle; blank for any.
+ */
+export function searchPickerItems(items: PickerItem[], search: string, motorcycleId: string): PickerItem[] {
+  const bikesOf = (item: PickerItem) =>
+    (item.product.motorcycleModels ?? []).filter(isPopulatedMotorcycleModel);
+  const fitting = motorcycleId
+    ? items.filter((item) => bikesOf(item).some((bike) => bike._id === motorcycleId))
+    : items;
+  return rankByQuery(fitting, search, (item) => [
+    item.product.name,
+    item.product.brand,
+    item.product.sku,
+    item.product.productModel,
+    item.product.barcode,
+    ...bikesOf(item).map(motorcycleModelLabel),
+  ]);
+}
+
+/**
+ * The product Enter adds: the one whose barcode or SKU was typed or scanned,
+ * otherwise the highlighted row. A long run of digits is a scanned barcode, so
+ * with no exact match it adds nothing rather than the nearest product.
+ *
+ * @param items - What may be sold, before the motorcycle filter.
+ * @param search - The text in the box.
+ * @param highlighted - The highlighted row, when the list is open.
+ */
+export function resolveEnter(
+  items: PickerItem[],
+  search: string,
+  highlighted: PickerItem | undefined
+): PickerItem | undefined {
+  const exact = matchScannedCode(items, search, (item) => item.product);
+  if (exact) return exact;
+  return /^\d{8,}$/.test(search.trim()) ? undefined : highlighted;
 }

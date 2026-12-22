@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, X, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import {
@@ -10,9 +10,22 @@ import {
   type PaymentStatus,
 } from '@/types/sales';
 import type { Branch } from '@/types/branch';
+import { datePresets } from '@/lib/sales/orderSearch';
+
+/** How long typing must pause before the list is searched. */
+const SEARCH_DEBOUNCE_MS = 400;
+
+const chipClass = (active: boolean) =>
+  `px-3 py-1 text-sm rounded-full transition-colors ${
+    active
+      ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
+      : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
+  }`;
 
 interface SalesFiltersProps {
+  /** Committed search text, read back from the URL. */
   search: string;
+  /** Called when typing pauses, on Enter and on clear; not per keystroke. */
   onSearchChange: (value: string) => void;
   branchId: string;
   onBranchChange: (value: string) => void;
@@ -23,17 +36,15 @@ interface SalesFiltersProps {
   paymentStatus: PaymentStatus | '';
   onPaymentStatusChange: (value: PaymentStatus | '') => void;
   startDate: string;
-  onStartDateChange: (value: string) => void;
   endDate: string;
-  onEndDateChange: (value: string) => void;
+  onDateRangeChange: (startDate: string, endDate: string) => void;
   onReset: () => void;
   showBranchFilter?: boolean;
 }
 
 /**
- * SalesFilters component
- *
- * Filter bar for sales orders with search, branch, status, payment status, and date range.
+ * Filter bar for sales orders: search by order, customer, phone or product,
+ * branch, status, payment status, and a date range with one-tap presets.
  */
 export const SalesFilters: React.FC<SalesFiltersProps> = ({
   search,
@@ -47,14 +58,56 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
   paymentStatus,
   onPaymentStatusChange,
   startDate,
-  onStartDateChange,
   endDate,
-  onEndDateChange,
+  onDateRangeChange,
   onReset,
   showBranchFilter = true,
 }) => {
+  // What is being typed, until the committed `search` catches up with it. The
+  // commit goes through the URL and lands a moment later, so rendering `search`
+  // directly would drop characters.
+  const [draft, setDraft] = useState<string | null>(null);
+  const [prevSearch, setPrevSearch] = useState(search);
+  if (search !== prevSearch) {
+    setPrevSearch(search);
+    if (draft === search) setDraft(null);
+  }
+  const text = draft ?? search;
+
+  // The delayed commit must use the current callback: an older one would write
+  // back the other filters as they were when the key was pressed.
+  const onSearchChangeRef = useRef(onSearchChange);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    onSearchChangeRef.current = onSearchChange;
+  }, [onSearchChange]);
+  useEffect(() => () => clearTimeout(timerRef.current ?? undefined), []);
+
+  const commitSearch = (value: string) => {
+    clearTimeout(timerRef.current ?? undefined);
+    if (value === search) setDraft(null);
+    else onSearchChangeRef.current(value);
+  };
+
+  const handleType = (value: string) => {
+    setDraft(value);
+    clearTimeout(timerRef.current ?? undefined);
+    timerRef.current = setTimeout(() => {
+      if (value === search) setDraft(null);
+      else onSearchChangeRef.current(value);
+    }, SEARCH_DEBOUNCE_MS);
+  };
+
+  const handleReset = () => {
+    clearTimeout(timerRef.current ?? undefined);
+    setDraft(null);
+    onReset();
+  };
+
+  const presets = useMemo(() => datePresets(new Date()), []);
+
   const hasFilters =
-    search ||
+    text ||
     branchId ||
     status ||
     paymentStatus ||
@@ -70,11 +123,33 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by order ID, customer name or phone..."
-            className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+            value={text}
+            onChange={(e) => handleType(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') commitSearch(text);
+              if (e.key === 'Escape' && text) {
+                setDraft('');
+                commitSearch('');
+              }
+            }}
+            maxLength={100}
+            aria-label="Search sales orders"
+            placeholder="Order no., customer, phone, product, SKU or barcode..."
+            className="w-full pl-10 pr-10 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
+          {text && (
+            <button
+              type="button"
+              onClick={() => {
+                setDraft('');
+                commitSearch('');
+              }}
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              aria-label="Clear search"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
 
         {/* Branch Selector */}
@@ -103,11 +178,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => onStatusChange('')}
-              className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                status === ''
-                  ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              }`}
+              className={chipClass(status === '')}
             >
               All
             </button>
@@ -115,11 +186,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
               <button
                 key={option.value}
                 onClick={() => onStatusChange(option.value as OrderStatus)}
-                className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                  status === option.value
-                    ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
+                className={chipClass(status === option.value)}
               >
                 {option.label}
               </button>
@@ -133,11 +200,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => onPaymentStatusChange('')}
-              className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                paymentStatus === ''
-                  ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
-                  : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-              }`}
+              className={chipClass(paymentStatus === '')}
             >
               All
             </button>
@@ -145,11 +208,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
               <button
                 key={option.value}
                 onClick={() => onPaymentStatusChange(option.value as PaymentStatus)}
-                className={`px-3 py-1 text-sm rounded-full transition-colors ${
-                  paymentStatus === option.value
-                    ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
-                    : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
-                }`}
+                className={chipClass(paymentStatus === option.value)}
               >
                 {option.label}
               </button>
@@ -160,29 +219,49 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
 
       {/* Date Range */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-gray-400" />
-          <span className="text-sm text-gray-500 dark:text-gray-400">From:</span>
+        <div className="flex flex-wrap items-center gap-1">
+          <Calendar className="w-4 h-4 text-gray-400 mr-1" />
+          {presets.map((preset) => {
+            const active = startDate === preset.startDate && endDate === preset.endDate;
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  active ? onDateRangeChange('', '') : onDateRangeChange(preset.startDate, preset.endDate)
+                }
+                className={chipClass(active)}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+        <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+          From:
           <input
             type="date"
             value={startDate}
-            onChange={(e) => onStartDateChange(e.target.value)}
+            max={endDate || undefined}
+            onChange={(e) => onDateRangeChange(e.target.value, endDate)}
             className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-500 dark:text-gray-400">To:</span>
+        </label>
+        <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+          To:
           <input
             type="date"
             value={endDate}
-            onChange={(e) => onEndDateChange(e.target.value)}
+            min={startDate || undefined}
+            onChange={(e) => onDateRangeChange(startDate, e.target.value)}
             className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
-        </div>
+        </label>
 
         {/* Reset Button */}
         {hasFilters && (
-          <Button variant="secondary" size="sm" onClick={onReset}>
+          <Button variant="secondary" size="sm" onClick={handleReset}>
             <X className="w-4 h-4 mr-1" />
             Clear Filters
           </Button>

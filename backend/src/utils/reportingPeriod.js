@@ -87,4 +87,40 @@ export const getReportingPeriodBounds = (timeZone, now = new Date()) => {
   };
 };
 
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * A `createdAt` filter for a date range picked by a person.
+ *
+ * A plain date (`2026-12-21`, what a date input sends) means that whole day in
+ * `timeZone`. Parsed as-is it is midnight UTC, 08:00 in Manila, so a range
+ * ending today left out nearly all of today. A full timestamp is used exactly.
+ *
+ * @param {string} [startDate] ISO date or timestamp, inclusive.
+ * @param {string} [endDate] ISO date (that day included) or timestamp, inclusive.
+ * @param {string} timeZone IANA name, e.g. 'Asia/Manila'
+ * @returns {object|null} The filter, or null when neither end is given.
+ */
+export const createdAtRange = (startDate, endDate, timeZone) => {
+  const startOfDay = (value, addDays) => {
+    const match = DATE_ONLY.exec(value);
+    if (!match) return null;
+    // Date.UTC carries day 32 into the next month, so "the day after" is safe.
+    const day = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + addDays));
+    return zonedTimeToUtc(
+      { year: day.getUTCFullYear(), month: day.getUTCMonth() + 1, day: day.getUTCDate() },
+      timeZone
+    );
+  };
+
+  const range = {};
+  if (startDate) range.$gte = startOfDay(startDate, 0) ?? new Date(startDate);
+  if (endDate) {
+    const nextDay = startOfDay(endDate, 1);
+    if (nextDay) range.$lt = nextDay;
+    else range.$lte = new Date(endDate);
+  }
+  return Object.keys(range).length > 0 ? range : null;
+};
+
 export default getReportingPeriodBounds;
