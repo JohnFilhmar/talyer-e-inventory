@@ -18,6 +18,7 @@ import type {
   RestockByIdPayload,
   AdjustStockPayload,
   AdjustStockByIdPayload,
+  UpdateStockPricePayload,
   CreateTransferPayload,
   UpdateTransferStatusPayload,
 } from '@/types/stock';
@@ -214,6 +215,19 @@ export function useAdjustStockById() {
     mutationFn: ({ stockId, data }) => stockService.adjustById(stockId, data),
     onSuccess: () => {
       // Invalidate all stock queries since we don't know branch/product from stockId
+      queryClient.invalidateQueries({ queryKey: stockKeys.all });
+    },
+  });
+}
+
+/** Set one branch's price for a product (admin only). */
+export function useUpdateStockPrice() {
+  const queryClient = useQueryClient();
+
+  return useMutation<Stock, Error, { stockId: string; data: UpdateStockPricePayload }>({
+    mutationFn: ({ stockId, data }) => stockService.updatePrice(stockId, data),
+    onSuccess: () => {
+      // The stock list, the product's branches and the New Sale picker all show it.
       queryClient.invalidateQueries({ queryKey: stockKeys.all });
     },
   });

@@ -13,6 +13,7 @@ import type {
   UpdatePaymentPayload,
   SalesOrderListParams,
   RefundOrderPayload,
+  VoidOrderPayload,
   OrderBranch,
 } from '@/types/sales';
 import type { Stock } from '@/types/stock';
@@ -375,6 +376,23 @@ export function useUpdatePayment() {
       // Invalidate lists and stats (payment status affects stats)
       queryClient.invalidateQueries({ queryKey: salesKeys.lists() });
       queryClient.invalidateQueries({ queryKey: salesKeys.stats() });
+      // Paying the balance completes the order, which takes the stock.
+      queryClient.invalidateQueries({ queryKey: ['stock'] });
+    },
+  });
+}
+
+/** Void units or a whole order. Stock and totals change, so both refresh. */
+export function useVoidOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation<SalesOrder, Error, { orderId: string; payload: VoidOrderPayload }>({
+    mutationFn: ({ orderId, payload }) => salesService.voidOrder(orderId, payload),
+    onSuccess: (order) => {
+      queryClient.invalidateQueries({ queryKey: salesKeys.detail(order._id) });
+      queryClient.invalidateQueries({ queryKey: salesKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: salesKeys.stats() });
+      queryClient.invalidateQueries({ queryKey: ['stock'] });
     },
   });
 }

@@ -193,6 +193,11 @@ export interface AdjustStockByIdPayload {
   notes?: string;
 }
 
+/** Set one branch's price for a product. */
+export interface UpdateStockPricePayload {
+  sellingPrice: number;
+}
+
 /**
  * Create transfer request payload
  */

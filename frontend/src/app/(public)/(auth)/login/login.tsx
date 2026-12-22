@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
 import { useAuth } from '@/hooks/useAuth';
+import { safeRedirect } from '@/lib/auth/pageAccess';
 import { loginSchema, type LoginFormData } from '@/utils/validators/auth';
 
 /**
@@ -19,7 +20,7 @@ export default function LoginForm() {
   const [showPassword, setShowPassword] = useState(false);
 
   // Get redirect URL from query params
-  const redirectTo = searchParams.get('redirect') || '/dashboard';
+  const redirectTo = safeRedirect(searchParams.get('redirect'));
 
   // Redirect if already authenticated
   useEffect(() => {

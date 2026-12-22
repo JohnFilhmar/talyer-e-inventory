@@ -10,7 +10,8 @@ import {
   deleteSalesOrder,
   getSalesOrderInvoice,
   getSalesStatistics,
-  createSalesOrderRefund
+  createSalesOrderRefund,
+  createSalesOrderVoid
 } from '../controllers/salesController.js';
 import { protect, authorize } from '../middleware/auth.js';
 import { checkBranchAccess } from '../middleware/branchAccess.js';
@@ -67,6 +68,20 @@ const updatePaymentValidation = [
     .optional()
     .isIn(['cash', 'card', 'gcash', 'paymaya', 'bank-transfer'])
     .withMessage('Invalid payment method'),
+  validate
+];
+
+const voidValidation = [
+  param('id').isMongoId().withMessage('Valid order ID is required'),
+  // Absent means the whole order.
+  body('items').optional().isArray({ min: 1 }).withMessage('At least one item must be voided'),
+  body('items.*.itemId').isMongoId().withMessage('Each item needs a valid item ID'),
+  body('items.*.quantity').isInt({ min: 1 }).withMessage('Void quantity must be at least 1').toInt(),
+  body('reason')
+    .isString()
+    .trim()
+    .isLength({ min: 3, max: 300 })
+    .withMessage('Give a reason of 3 to 300 characters'),
   validate
 ];
 
@@ -189,6 +204,15 @@ router.put(
   authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
   updatePaymentValidation,
   updateSalesOrderPayment
+);
+
+// POST /api/sales/:id/voids - Void units or the whole order before it is completed and paid
+router.post(
+  '/:id/voids',
+  protect,
+  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  voidValidation,
+  createSalesOrderVoid
 );
 
 // POST /api/sales/:id/refunds - Refund some or all of a paid order (GAP-050)

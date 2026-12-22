@@ -1146,38 +1146,23 @@ describe('Stock API Tests', () => {
   });
 
   describe('stock branch scoping', () => {
-    it('restricts GET /api/stock to the salespersons own branch', async () => {
+    // Inventory is admins only, whichever branch. tests/routeAccess.test.js covers
+    // every stock route by role; this checks nothing is changed or shown.
+    it('gives a salesperson no inventory, not even their own branch', async () => {
       const own = await createTestBranch({ name: 'Own', code: 'SC-OWN' });
-      const other = await createTestBranch({ name: 'Other', code: 'SC-OTH' });
       const category = await createTestCategory({ name: 'Scope Category', code: 'SC-CAT' });
       const product = await createTestProduct({ category: category._id });
-      await Stock.create({ product: product._id, branch: own._id, quantity: 5, costPrice: 1, sellingPrice: 2 });
-      await Stock.create({ product: product._id, branch: other._id, quantity: 7, costPrice: 1, sellingPrice: 2 });
+      const stock = await Stock.create({ product: product._id, branch: own._id, quantity: 5, costPrice: 1, sellingPrice: 2 });
       const { token } = await createTestSalesperson(own._id);
+      const call = (method, path) => request(app)[method](path).set('Authorization', `Bearer ${token}`);
 
-      const res = await request(app)
-        .get('/api/stock')
-        .set('Authorization', `Bearer ${token}`);
-
-      expect(res.status).toBe(200);
-      expect(res.body.data).toHaveLength(1);
-      expect(res.body.data[0].branch._id.toString()).toBe(own._id.toString());
-    });
-
-    it('ignores a branch query that points at another branch', async () => {
-      const own = await createTestBranch({ name: 'Own', code: 'SC-OWN2' });
-      const other = await createTestBranch({ name: 'Other', code: 'SC-OTH2' });
-      const category = await createTestCategory({ name: 'Scope Category', code: 'SC-CAT' });
-      const product = await createTestProduct({ category: category._id });
-      await Stock.create({ product: product._id, branch: other._id, quantity: 7, costPrice: 1, sellingPrice: 2 });
-      const { token } = await createTestSalesperson(own._id);
-
-      const res = await request(app)
-        .get(`/api/stock?branch=${other._id}`)
-        .set('Authorization', `Bearer ${token}`);
-
-      expect(res.status).toBe(200);
-      expect(res.body.data).toHaveLength(0);
+      for (const path of ['', '/low-stock', '/transfers', `/branch/${own._id}`, `/product/${product._id}`, `/movements/branch/${own._id}`]) {
+        const res = await call('get', `/api/stock${path}`);
+        expect([path, res.status, res.body.data]).toEqual([path, 403, undefined]);
+      }
+      expect((await call('put', `/api/stock/${stock._id}/restock`).send({ quantity: 5 })).status).toBe(403);
+      expect((await call('post', '/api/stock/restock').send({ product: product._id, branch: own._id, quantity: 5 })).status).toBe(403);
+      expect((await Stock.findById(stock._id)).quantity).toBe(5);
     });
 
     it('rejects a restock aimed at another branch', async () => {
@@ -1224,41 +1209,6 @@ describe('Stock API Tests', () => {
         .set('Authorization', `Bearer ${token}`);
 
       expect(res.status).toBe(403);
-    });
-
-    it('clamps a salesperson to their own branch on GET /api/stock/product/:productId', async () => {
-      const own = await createTestBranch({ name: 'Own', code: 'SC-OWN5' });
-      const other = await createTestBranch({ name: 'Other', code: 'SC-OTH5' });
-      const category = await createTestCategory({ name: 'Scope Category', code: 'SC-CAT' });
-      const product = await createTestProduct({ category: category._id });
-      await Stock.create({
-        product: product._id, branch: own._id,
-        quantity: 10, reservedQuantity: 2, costPrice: 100, sellingPrice: 150
-      });
-      await Stock.create({
-        product: product._id, branch: other._id,
-        quantity: 40, reservedQuantity: 5, costPrice: 300, sellingPrice: 500
-      });
-      const { token } = await createTestSalesperson(own._id);
-
-      const res = await request(app)
-        .get(`/api/stock/product/${product._id}`)
-        .set('Authorization', `Bearer ${token}`);
-
-      expect(res.status).toBe(200);
-      // Only the caller's own branch is visible - branch B's cost/selling
-      // price and quantity (and therefore its margin) must not leak.
-      expect(res.body.data.branches).toHaveLength(1);
-      expect(res.body.data.branches[0].branch._id).toBe(own._id.toString());
-      // Cost is admin-only, even for the salesperson's own branch.
-      expect(res.body.data.branches[0].costPrice).toBeUndefined();
-      expect(res.body.data.branches[0].sellingPrice).toBe(150);
-
-      // Totals must be recomputed from the filtered set, not the full one,
-      // so they can't be diffed against a second call to infer branch B.
-      expect(res.body.data.totalQuantity).toBe(10);
-      expect(res.body.data.totalReserved).toBe(2);
-      expect(res.body.data.totalAvailable).toBe(8);
     });
 
     it('still shows every branch to an admin on GET /api/stock/product/:productId', async () => {
@@ -1350,39 +1300,6 @@ describe('Stock API Tests', () => {
       expect(res.status).toBe(403);
     });
 
-    it('scopes the transfer list to the salesperson own branch on either side', async () => {
-      const own = await createTestBranch({ name: 'Trans Own', code: 'TR-OWN' });
-      const otherX = await createTestBranch({ name: 'Trans Other X', code: 'TR-OTH-X' });
-      const otherY = await createTestBranch({ name: 'Trans Other Y', code: 'TR-OTH-Y' });
-
-      const ownTransfer = await StockTransfer.create({
-        product: product._id,
-        fromBranch: otherX._id,
-        toBranch: own._id,
-        quantity: 5,
-        initiatedBy: adminUser._id
-      });
-
-      const otherTransfer = await StockTransfer.create({
-        product: product._id,
-        fromBranch: otherX._id,
-        toBranch: otherY._id,
-        quantity: 5,
-        initiatedBy: adminUser._id
-      });
-
-      const { token } = await createTestSalesperson(own._id);
-
-      const res = await request(app)
-        .get('/api/stock/transfers')
-        .set('Authorization', `Bearer ${token}`);
-
-      expect(res.status).toBe(200);
-      const ids = res.body.data.map((t) => t._id);
-      expect(ids).toContain(ownTransfer._id.toString());
-      expect(ids).not.toContain(otherTransfer._id.toString());
-    });
-
     it('rejects a salesperson reading a transfer between two other branches', async () => {
       const own = await createTestBranch({ name: 'Detail Own', code: 'DT-OWN' });
       const otherX = await createTestBranch({ name: 'Detail Other X', code: 'DT-OTH-X' });
@@ -1405,27 +1322,6 @@ describe('Stock API Tests', () => {
       expect(res.status).toBe(403);
     });
 
-    it('allows a salesperson to read a transfer where their branch is the destination', async () => {
-      const own = await createTestBranch({ name: 'Detail Own2', code: 'DT-OWN2' });
-      const otherX = await createTestBranch({ name: 'Detail Other X2', code: 'DT-OTH-X2' });
-
-      const transfer = await StockTransfer.create({
-        product: product._id,
-        fromBranch: otherX._id,
-        toBranch: own._id,
-        quantity: 5,
-        initiatedBy: adminUser._id
-      });
-
-      const { token } = await createTestSalesperson(own._id);
-
-      const res = await request(app)
-        .get(`/api/stock/transfers/${transfer._id}`)
-        .set('Authorization', `Bearer ${token}`);
-
-      expect(res.status).toBe(200);
-      expect(res.body.data._id).toBe(transfer._id.toString());
-    });
   });
 
   // ===================
@@ -1447,46 +1343,6 @@ describe('Stock API Tests', () => {
       expect(res.status).toBe(403);
     });
 
-    it('scopes product movements to the salesperson own branch', async () => {
-      const own = await createTestBranch({ name: 'Mv Prod Own', code: 'MV-PR-OWN' });
-      const other = await createTestBranch({ name: 'Mv Prod Other', code: 'MV-PR-OTH' });
-
-      const ownStock = await createTestStock({ product: product._id, branch: own._id });
-      const otherStock = await createTestStock({ product: product._id, branch: other._id });
-
-      await StockMovement.create({
-        stock: ownStock._id,
-        product: product._id,
-        branch: own._id,
-        type: 'initial',
-        quantity: 100,
-        quantityBefore: 0,
-        quantityAfter: 100,
-        performedBy: adminUser._id
-      });
-
-      await StockMovement.create({
-        stock: otherStock._id,
-        product: product._id,
-        branch: other._id,
-        type: 'initial',
-        quantity: 100,
-        quantityBefore: 0,
-        quantityAfter: 100,
-        performedBy: adminUser._id
-      });
-
-      const { token } = await createTestSalesperson(own._id);
-
-      const res = await request(app)
-        .get(`/api/stock/movements/product/${product._id}`)
-        .set('Authorization', `Bearer ${token}`);
-
-      expect(res.status).toBe(200);
-      expect(res.body.data.length).toBe(1);
-      expect(res.body.data[0].branch._id).toBe(own._id.toString());
-    });
-
     // The three sibling movement routes name their roles; this one carried only
     // protect + checkBranchAccess, which compares branch ids without consulting
     // the role. A mechanic therefore passed both gates for their own branch and
@@ -1502,22 +1358,6 @@ describe('Stock API Tests', () => {
       expect(res.status).toBe(403);
     });
 
-    it('allows a salesperson the branch movement ledger for their own branch only', async () => {
-      const own = await createTestBranch({ name: 'Mv Br Own', code: 'MV-BR-OWN' });
-      const other = await createTestBranch({ name: 'Mv Br Other', code: 'MV-BR-OTH' });
-
-      const { token } = await createTestSalesperson(own._id);
-
-      const allowed = await request(app)
-        .get(`/api/stock/movements/branch/${own._id}`)
-        .set('Authorization', `Bearer ${token}`);
-      expect(allowed.status).toBe(200);
-
-      const denied = await request(app)
-        .get(`/api/stock/movements/branch/${other._id}`)
-        .set('Authorization', `Bearer ${token}`);
-      expect(denied.status).toBe(403);
-    });
   });
 
   // ===================

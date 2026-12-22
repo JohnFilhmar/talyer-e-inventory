@@ -10,7 +10,8 @@ import { PAGINATION, USER_ROLES } from '../config/constants.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMovement.js';
 import { createdAtRange, getReportingPeriodBounds } from '../utils/reportingPeriod.js';
 import { canAccessBranch } from '../utils/branchScope.js';
-import { asEnum, asObjectId } from '../utils/narrowing.js';
+import { asEnum, asObjectId, asRequestId } from '../utils/narrowing.js';
+import { giveBackStock, paidMessage, voidSalesOrder } from '../utils/salesVoid.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { refundSalesOrder, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
 import { transactional } from '../utils/transaction.js';
@@ -140,6 +141,7 @@ export const getSalesOrder = asyncHandler(async (req, res) => {
   const order = await SalesOrder.findById(id)
     .populate('branch', 'name code address contact')
     .populate('processedBy', 'name email')
+    .populate('voids.processedBy', 'name')
     .populate('items.product', 'sku name brand images');
 
   if (!order) {
@@ -238,7 +240,7 @@ export const createSalesOrder = transactional(async (req, res) => {
     // `clientRequestId` is an id the client generates, but neither is narrowed
     // on the path that reaches this filter, which is what the analysis reads
     // and what a route missing its chain would expose. See utils/narrowing.js.
-    const replayKey = asObjectId(clientRequestId);
+    const replayKey = asRequestId(clientRequestId);
     const replayBranch = asObjectId(branch);
     if (!replayKey || !replayBranch) {
       return ApiResponse.error(res, 400, 'Invalid clientRequestId or branch');
@@ -269,9 +271,9 @@ export const createSalesOrder = transactional(async (req, res) => {
   // below zero when the order completes.
   const branchSettings = await Branch.findById(branch).select('settings.allowNegativeStock').lean();
   const allowNegative = branchSettings?.settings?.allowNegativeStock === true;
-  // Rows created for products this branch has never stocked, one per product
-  // even when an order lists the product twice.
-  const newRows = new Map();
+  // One stock row per product, even when an order lists it twice: two copies of
+  // a row each saved their own reservation over the other.
+  const rowsByProduct = new Map();
 
   const preparedItems = [];
   const resolvedStocks = [];
@@ -285,7 +287,7 @@ export const createSalesOrder = transactional(async (req, res) => {
       return ApiResponse.error(res, 400, `Product ${product.name} is not active`);
     }
 
-    let stock = newRows.get(String(product._id)) ?? (await Stock.findOne({ product: item.product, branch }));
+    let stock = rowsByProduct.get(String(product._id)) ?? (await Stock.findOne({ product: item.product, branch }));
     if (!stock && allowNegative) {
       // Saved by the reservation below, inside this handler's transaction.
       stock = new Stock({
@@ -295,7 +297,6 @@ export const createSalesOrder = transactional(async (req, res) => {
         costPrice: product.costPrice ?? 0,
         sellingPrice: product.sellingPrice,
       });
-      newRows.set(String(product._id), stock);
     }
     if (!stock) {
       return ApiResponse.error(
@@ -304,6 +305,7 @@ export const createSalesOrder = transactional(async (req, res) => {
         `Product ${product.name} is not available at this branch`
       );
     }
+    rowsByProduct.set(String(product._id), stock);
 
     if (!allowNegative && !stock.hasSufficientStock(item.quantity)) {
       return ApiResponse.error(
@@ -492,27 +494,11 @@ export const updateSalesOrderStatus = transactional(async (req, res) => {
     // ledger entry and the transaction record must not drift between them.
     await completeSalesOrder(order, req.user);
   } else if (status === 'cancelled') {
-    order.status = status;
-    // Release reserved stock
-    for (const item of order.items) {
-      const stock = await Stock.findOne({
-        product: item.product,
-        branch: order.branch
-      });
-      
-      if (stock) {
-        const oldQuantity = stock.quantity;
-        await stock.releaseReservedStock(item.quantity);
-        
-        // Log stock movement for cancelled sale
-        await createMovementWithOldQuantity(stock, oldQuantity, {
-          type: MOVEMENT_TYPES.SALE_CANCEL,
-          reference: { type: 'SalesOrder', id: order._id },
-          notes: `Sale order ${order.orderNumber} cancelled`,
-          performedBy: req.user._id,
-        });
-      }
+    if (order.payment.amountPaid > 0) {
+      return ApiResponse.error(res, 400, paidMessage(order));
     }
+    await giveBackStock(order, order.items, `Sale order ${order.orderNumber} cancelled`, req.user);
+    order.status = status;
   } else {
     order.status = status;
   }
@@ -643,18 +629,11 @@ export const deleteSalesOrder = transactional(async (req, res) => {
     return ApiResponse.error(res, 400, 'Cannot delete completed order');
   }
 
-  // Release reserved stock if pending/processing
-  if (order.status === 'pending' || order.status === 'processing') {
-    for (const item of order.items) {
-      const stock = await Stock.findOne({
-        product: item.product,
-        branch: order.branch
-      });
-      
-      if (stock) {
-        await stock.releaseReservedStock(item.quantity);
-      }
-    }
+  if (order.payment.amountPaid > 0) {
+    return ApiResponse.error(res, 400, paidMessage(order));
+  }
+  if (order.status !== 'cancelled') {
+    await giveBackStock(order, order.items, `Sale order ${order.orderNumber} cancelled`, req.user);
   }
 
   order.status = 'cancelled';
@@ -874,4 +853,49 @@ export const createSalesOrderRefund = transactional(async (req, res) => {
     .populate('items.product', 'sku name brand');
 
   return ApiResponse.success(res, 201, 'Refund recorded', { order: updated, refund });
+});
+
+/**
+ * @desc    Void units, or the whole order, before it is completed and paid
+ * @route   POST /api/sales/:id/voids
+ * @access  Private (Admin, Salesperson)
+ */
+export const createSalesOrderVoid = transactional(async (req, res) => {
+  const orderId = asObjectId(req.params.id);
+  if (!orderId) {
+    return ApiResponse.error(res, 400, 'Valid order ID is required');
+  }
+
+  // Narrowed here as well as in the route chain; see utils/narrowing.js.
+  const items = Array.isArray(req.body.items)
+    ? req.body.items.map((item) => ({
+        itemId: asObjectId(item?.itemId),
+        quantity: Number.isInteger(item?.quantity) ? item.quantity : NaN,
+      }))
+    : undefined;
+  if (items && (items.length === 0 || items.some((i) => !i.itemId || !(i.quantity > 0)))) {
+    return ApiResponse.error(res, 400, 'Each voided item needs an item id and a quantity');
+  }
+
+  const order = await SalesOrder.findById(orderId);
+  if (!order) {
+    return ApiResponse.error(res, 404, 'Sales order not found');
+  }
+  if (!canAccessBranch(req.user, order.branch)) {
+    return ApiResponse.error(res, 403, 'Access denied to this order');
+  }
+
+  // A refusal thrown here rolls the transaction back and answers its message.
+  await voidSalesOrder(order, { items, reason: req.body.reason }, req.user);
+
+  await CacheUtil.delPattern('cache:sales:*');
+  await CacheUtil.delPattern('cache:stock:*');
+
+  const updated = await SalesOrder.findById(order._id)
+    .populate('branch', 'name code')
+    .populate('processedBy', 'name')
+    .populate('voids.processedBy', 'name')
+    .populate('items.product', 'sku name brand');
+
+  return ApiResponse.success(res, 201, 'Void recorded', updated);
 });

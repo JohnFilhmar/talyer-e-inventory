@@ -89,8 +89,13 @@ export const refundSalesOrder = async (order, { items, reason }, user) => {
   // Resolve every stock row before anything is written, so a missing one is a
   // clean 400 rather than a half-applied refund.
   const restock = [];
+  // One document per product: two refunded lines of the same product each saved
+  // their own return over the other.
+  const rows = new Map();
   for (const line of lines.filter((l) => l.disposition === 'sellable')) {
-    const stock = await Stock.findOne({ product: line.product, branch: order.branch });
+    const key = String(line.product);
+    if (!rows.has(key)) rows.set(key, await Stock.findOne({ product: line.product, branch: order.branch }));
+    const stock = rows.get(key);
     if (!stock) throw refusal(`${line.name} has no stock record at this branch to return it to`);
     restock.push({ stock, line });
   }

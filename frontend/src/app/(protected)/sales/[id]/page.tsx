@@ -17,18 +17,20 @@ import {
   Hash,
   Building,
   RotateCcw,
+  Ban,
 } from 'lucide-react';
 import { useSalesOrder } from '@/hooks/useSales';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/Spinner';
-import { UpdateStatusModal, UpdatePaymentModal, RefundOrderModal } from '@/components/sales';
+import { UpdateStatusModal, UpdatePaymentModal, RefundOrderModal, VoidOrderModal } from '@/components/sales';
 import {
   type OrderStatus,
   type PaymentStatus,
   getValidNextStatuses,
   formatPhoneDisplay,
+  canVoidOrder,
   isPopulatedOrderBranch,
   isPopulatedOrderUser,
   isPopulatedOrderProduct,
@@ -122,6 +124,7 @@ export default function OrderDetailPage() {
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showRefundModal, setShowRefundModal] = useState(false);
+  const [showVoidModal, setShowVoidModal] = useState(false);
 
   // Fetch order data
   const { data: order, isLoading, error, refetch } = useSalesOrder(orderId);
@@ -215,6 +218,13 @@ export default function OrderDetailPage() {
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
           </Button>
+          {/* A sale still waiting to sync has no order on the server to void. */}
+          {canVoidOrder(order) && !order._id.startsWith('outbox-') && (
+            <Button variant="secondary" onClick={() => setShowVoidModal(true)}>
+              <Ban className="w-4 h-4 mr-2" />
+              Void
+            </Button>
+          )}
           {canRefund && (
             <Button variant="secondary" onClick={() => setShowRefundModal(true)}>
               <RotateCcw className="w-4 h-4 mr-2" />
@@ -450,6 +460,27 @@ export default function OrderDetailPage() {
             </div>
           </div>
 
+          {(order.voids?.length ?? 0) > 0 && (
+            <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-3">Voided</h3>
+              <ul className="space-y-3 text-sm">
+                {order.voids?.map((entry) => (
+                  <li key={entry._id} className="border-t border-gray-200 dark:border-gray-700 pt-3 first:border-t-0 first:pt-0">
+                    <p className="text-gray-900 dark:text-gray-100">
+                      {entry.wholeOrder ? 'Whole order: ' : ''}
+                      {entry.items.map((line) => `${line.quantity} x ${line.name}`).join(', ')}
+                    </p>
+                    <p className="text-gray-700 dark:text-gray-300">Reason: {entry.reason}</p>
+                    <p className="text-xs text-gray-500">
+                      {formatDate(entry.createdAt)}
+                      {typeof entry.processedBy === 'object' ? ` by ${entry.processedBy.name}` : ''}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           {/* Refunds (GAP-050) */}
           {(order.refunds?.length ?? 0) > 0 && (
             <div className="bg-white rounded-lg border border-gray-200 p-4">
@@ -526,7 +557,7 @@ export default function OrderDetailPage() {
                   <div>
                     <p className="text-sm text-gray-500">Processed By</p>
                     <p className="text-gray-900 dark:text-gray-100">
-                      {order.processedBy.firstName} {order.processedBy.lastName}
+                      {order.processedBy.name}
                     </p>
                   </div>
                 </div>
@@ -548,6 +579,8 @@ export default function OrderDetailPage() {
         onClose={() => setShowPaymentModal(false)}
         order={order}
       />
+
+      <VoidOrderModal isOpen={showVoidModal} onClose={() => setShowVoidModal(false)} order={order} />
 
       <RefundOrderModal
         isOpen={showRefundModal}

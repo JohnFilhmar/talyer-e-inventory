@@ -202,6 +202,12 @@ export interface ProductSearchResult {
   motorcycleModels?: Array<ProductMotorcycleModel | string>;
 }
 
+/** An active product as GET /products/sellable lists it: only what selling needs. */
+export type SellableProduct = Pick<
+  Product,
+  '_id' | 'name' | 'sku' | 'sellingPrice' | 'barcode' | 'brand' | 'productModel' | 'motorcycleModels'
+>;
+
 /**
  * Image upload response
  */

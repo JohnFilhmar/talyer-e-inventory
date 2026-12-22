@@ -141,7 +141,11 @@ export default function NewSalePage() {
   const activeBranchId = userBranchId || selectedBranchId;
 
   // Fetch stock for the active branch
-  const { data: branchStock, isLoading: stockLoading } = useStockByBranch(activeBranchId);
+  const {
+    data: branchStock,
+    isLoading: stockLoading,
+    error: stockError,
+  } = useStockByBranch(activeBranchId);
 
   // An admin can let a branch sell without stock (a dry run). Then the picker
   // also offers products with none left and products the branch never stocked,
@@ -288,6 +292,11 @@ export default function NewSalePage() {
     // Same rule as the server's /products/lookup: exact barcode, then SKU.
     const match = matchScannedCode(pickerItems, code, (item) => item.product);
 
+    if (!match && stockLoading) {
+      setScanFeedback('Products are still loading. Scan again in a moment.');
+      return;
+    }
+
     if (!match) {
       // Off the picker but stocked here means none left, which says more than "not found".
       const empty = matchScannedCode(branchStock ?? [], code, (stock) =>
@@ -302,7 +311,7 @@ export default function NewSalePage() {
     }
 
     setScanFeedback(handleScannedProduct(match));
-  }, [pickerItems, branchStock, handleScannedProduct]);
+  }, [pickerItems, branchStock, stockLoading, handleScannedProduct]);
 
   // Handle quantity change
   const handleQuantityChange = useCallback((index: number, delta: number) => {
@@ -479,7 +488,6 @@ export default function NewSalePage() {
                       setScannerOpen((open) => !open);
                       setScanFeedback(null);
                     }}
-                    disabled={stockLoading}
                   >
                     <Camera className="w-4 h-4 mr-1" />
                     {scannerOpen ? 'Close scanner' : 'Scan barcode'}
@@ -502,6 +510,11 @@ export default function NewSalePage() {
                 </div>
               )}
 
+              {stockError && (
+                <Alert variant="error" className="mb-3">
+                  Products could not be loaded: {stockError.message}
+                </Alert>
+              )}
               {activeBranchId ? (
                 <ProductPicker
                   key={activeBranchId}
@@ -533,7 +546,13 @@ export default function NewSalePage() {
                             {item.productName}
                           </p>
                           <p className="text-sm text-gray-500">
-                            {formatCurrency(item.unitPrice)} each
+                            {item.unitPrice > 0 ? (
+                              `${formatCurrency(item.unitPrice)} each`
+                            ) : (
+                              <span className="font-medium text-amber-600 dark:text-amber-400">
+                                No price set at this branch. It will sell for ₱0.
+                              </span>
+                            )}
                           </p>
                         </div>
                         

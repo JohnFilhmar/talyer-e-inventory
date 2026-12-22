@@ -1,13 +1,15 @@
 'use client';
 
 import React, { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { Navbar } from '@/components/layouts/Navbar';
 import { OfflineBanner } from '@/components/offline/OfflineBanner';
 import { Spinner } from '@/components/ui/Spinner';
 import { useAuthStore } from '@/stores/authStore';
 import { BranchProvider } from '@/providers/BranchProvider';
 import { ToastProvider } from '@/components/ui/Toast';
+import { canOpenPage } from '@/lib/auth/pageAccess';
 
 /**
  * Protected layout component
@@ -16,6 +18,7 @@ import { ToastProvider } from '@/components/ui/Toast';
  * - Authentication check on mount
  * - Loading state while checking auth
  * - Redirect to login if not authenticated
+ * - Page lock by role (lib/auth/pageAccess.ts)
  * - Navbar for authenticated users
  * - BranchProvider for current user's branch context
  */
@@ -25,7 +28,8 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
-  const { isAuthenticated, isLoading, isInitialized, initialize } = useAuthStore();
+  const pathname = usePathname();
+  const { user, isAuthenticated, isLoading, isInitialized, initialize } = useAuthStore();
 
   // Initialize auth state on mount
   useEffect(() => {
@@ -58,6 +62,9 @@ export default function ProtectedLayout({
     return null;
   }
 
+  // Not rendering the page also keeps it from asking the API for anything.
+  const allowed = canOpenPage(pathname, user?.role);
+
   return (
     <BranchProvider>
       <ToastProvider>
@@ -66,7 +73,19 @@ export default function ProtectedLayout({
           <OfflineBanner />
           <main className="py-6">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              {children}
+              {allowed ? (
+                children
+              ) : (
+                <div className="py-16 text-center">
+                  <h1 className="text-2xl font-bold text-black">You do not have access to this page</h1>
+                  <p className="mt-2 text-gray-600">Ask an admin if you need it for your work.</p>
+                  {canOpenPage('/dashboard', user?.role) && (
+                    <Link href="/dashboard" className="mt-6 inline-block font-medium text-yellow-600 hover:text-yellow-500">
+                      Go to your dashboard
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           </main>
         </div>

@@ -3,13 +3,17 @@ import type { PaginatedResponse } from '@/types/api';
 /**
  * The server caps a page at PAGINATION.MAX_LIMIT, which is 100.
  *
- * Two callers need every row rather than a page: the New Sale product picker,
- * which filters by motorcycle fitment client-side because no endpoint can, and
- * the transfer modal, which lists the products stocked anywhere. Both used to
- * take whatever a single unparameterised request returned, 50 rows and 20 rows
- * respectively, and silently show nothing else.
+ * The transfer modal needs every row rather than a page, since it lists the
+ * products stocked anywhere. It used to take whatever a single unparameterised
+ * request returned, 20 rows, and silently show nothing else.
  */
 const MAX_PAGE_SIZE = 100;
+
+/**
+ * For a whole list in one response. Above the client's 15s default, which suits
+ * a small reply: this one is a few hundred kilobytes over mobile data.
+ */
+export const WHOLE_LIST_TIMEOUT_MS = 45000;
 
 /** Refuses to loop forever if the API keeps reporting more pages. */
 const MAX_PAGES = 50;

@@ -1,6 +1,6 @@
 import apiClient, { isNetworkError } from '@/lib/apiClient';
 import { downscaleImage } from '@/lib/imageDownscale';
-import { readAllPages } from './readAllPages';
+import { WHOLE_LIST_TIMEOUT_MS } from './readAllPages';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import type {
   Product,
@@ -11,6 +11,7 @@ import type {
   ProductSearchParams,
   ProductSearchResult,
   ProductLookupResult,
+  SellableProduct,
 } from '@/types/product';
 
 /**
@@ -59,11 +60,17 @@ export const productService = {
   },
 
   /**
-   * Every active product, across all pages. For the New Sale picker at a
-   * branch that sells without stock, which offers products it has never stocked.
+   * Every active product in one request, with what selling needs. For the New
+   * Sale picker at a branch that sells without stock.
    */
-  async getAllActive(): Promise<Product[]> {
-    return readAllPages((page, limit) => productService.getAll({ active: 'true', page, limit }));
+  async getAllActive(): Promise<SellableProduct[]> {
+    const { data } = await apiClient.get<ApiResponse<SellableProduct[]>>('/products/sellable', {
+      timeout: WHOLE_LIST_TIMEOUT_MS,
+    });
+    if (!data.success) {
+      throw new Error(data.message ?? 'Failed to fetch products');
+    }
+    return data.data ?? [];
   },
 
   /**

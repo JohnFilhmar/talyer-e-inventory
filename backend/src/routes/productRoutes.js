@@ -9,6 +9,7 @@ import {
   getProducts,
   getProduct,
   searchProducts,
+  getSellableProducts,
   createProduct,
   updateProduct,
   deleteProduct,
@@ -375,6 +376,9 @@ router.get(
   validate,
   lookupProduct
 );
+
+// Every active product at once, for New Sale. Before '/:id' like the others.
+router.get('/sellable', protect, authorize(...STAFF_ROLES), getSellableProducts);
 
 router
   .route('/search')

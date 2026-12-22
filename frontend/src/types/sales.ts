@@ -144,8 +144,7 @@ export interface OrderPayment {
  */
 export interface OrderUser {
   _id: string;
-  firstName: string;
-  lastName: string;
+  name: string;
   email?: string;
 }
 
@@ -186,6 +185,8 @@ export interface SalesOrder {
   processedBy: OrderUser | string;
   completedAt?: string;
   notes?: string;
+  /** What was voided, oldest first. */
+  voids?: OrderVoid[];
   /** Refunds against this order, oldest first (GAP-050). */
   refunds?: OrderRefund[];
   refundedAmount?: number;
@@ -217,6 +218,31 @@ export interface OrderRefund {
   reason?: string;
   processedBy: string;
   createdAt: string;
+}
+
+/** Units taken off an order, or the whole order, before it was completed and paid. */
+export interface OrderVoid {
+  _id: string;
+  items: Array<{ product: string; sku?: string; name?: string; quantity: number; unitPrice: number }>;
+  wholeOrder: boolean;
+  reason: string;
+  processedBy: { _id: string; name: string } | string;
+  createdAt: string;
+}
+
+/** Body of POST /sales/:id/voids. Without items, the whole order. */
+export interface VoidOrderPayload {
+  items?: Array<{ itemId: string; quantity: number }>;
+  reason: string;
+}
+
+/**
+ * Whether units on this order can still be voided. Mirrors utils/salesVoid.js:
+ * until it is both completed and paid, after which it is a refund.
+ */
+export function canVoidOrder(order: Pick<SalesOrder, 'status' | 'payment' | 'refunds'>): boolean {
+  if (order.status === 'cancelled' || (order.refunds?.length ?? 0) > 0) return false;
+  return !(order.status === 'completed' && ['paid', 'refunded'].includes(order.payment.status));
 }
 
 /** Body of POST /sales/:id/refunds. */

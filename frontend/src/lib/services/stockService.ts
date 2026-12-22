@@ -1,5 +1,5 @@
 import apiClient from '@/lib/apiClient';
-import { readAllPages } from './readAllPages';
+import { readAllPages, WHOLE_LIST_TIMEOUT_MS } from './readAllPages';
 import type { ApiResponse, PaginatedResponse } from '@/types/api';
 import type {
   Stock,
@@ -10,6 +10,7 @@ import type {
   RestockByIdPayload,
   AdjustStockPayload,
   AdjustStockByIdPayload,
+  UpdateStockPricePayload,
   CreateTransferPayload,
   UpdateTransferStatusPayload,
   StockListParams,
@@ -38,28 +39,38 @@ export const stockService = {
   },
 
   /**
-   * Get every stock row for a branch, across all pages.
+   * Every sellable stock row of a branch, in one request.
    *
    * This backs the New Sale and New Service product pickers and the offline
-   * mirror behind them. It used to send no pagination at all and take the
-   * endpoint's 50-row default, so a branch stocking more than 50 products could
-   * not sell the rest through the picker and nothing in the interface said so.
+   * mirror behind them, which need the whole branch. Reading the paginated list
+   * took one request per 100 products, one after another.
    *
    * @param branchId - Branch ID
    */
   async getByBranch(branchId: string): Promise<Stock[]> {
-    return readAllPages(async (page, limit) => {
-      const { data } = await apiClient.get<ApiResponse<Stock[]>>(
-        `/stock/branch/${branchId}`,
-        { params: { page, limit } }
-      );
-
-      if (!data.success) {
-        throw new Error(data.message ?? 'Failed to fetch branch stock');
-      }
-
-      return { data: data.data ?? [], pagination: data.pagination };
+    const { data } = await apiClient.get<ApiResponse<Stock[]>>(`/stock/branch/${branchId}/sellable`, {
+      timeout: WHOLE_LIST_TIMEOUT_MS,
     });
+
+    if (!data.success) {
+      throw new Error(data.message ?? 'Failed to fetch branch stock');
+    }
+
+    return data.data ?? [];
+  },
+
+  /**
+   * Set what one branch charges for a product (admin only).
+   * @param stockId - The branch's stock record
+   */
+  async updatePrice(stockId: string, payload: UpdateStockPricePayload): Promise<Stock> {
+    const { data } = await apiClient.patch<ApiResponse<Stock>>(`/stock/${stockId}/price`, payload);
+
+    if (!data.success || !data.data) {
+      throw new Error(data.message ?? 'Failed to update price');
+    }
+
+    return data.data;
   },
 
   /**

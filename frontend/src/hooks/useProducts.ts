@@ -4,6 +4,7 @@ import { productService } from '@/lib/services/productService';
 import { withOfflineScopedPaginatedList } from '@/lib/offline/offlineQuery';
 import type {
   Product,
+  SellableProduct,
   ProductImage,
   ProductListParams,
   ProductSearchParams,
@@ -194,7 +195,7 @@ export function useRestoreProduct() {
  * for five minutes rather than refetched on every visit.
  */
 export function useAllActiveProducts(enabled: boolean) {
-  return useQuery<Product[], Error>({
+  return useQuery<SellableProduct[], Error>({
     queryKey: [...productKeys.all, 'all-active'],
     queryFn: () => productService.getAllActive(),
     enabled,

@@ -2,7 +2,9 @@
 
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { useUpdateOrderStatus } from '@/hooks/useSales';
 import {
   type SalesOrder,
@@ -65,6 +67,7 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
   const handleClose = () => {
     setSelectedStatus('');
     setNotes('');
+    updateStatusMutation.reset();
     onClose();
   };
 
@@ -96,6 +99,10 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
 
           {/* Content */}
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
+            {updateStatusMutation.error && (
+              <Alert variant="error">{apiErrorMessage(updateStatusMutation.error, 'The status was not changed.')}</Alert>
+            )}
+
             {/* Current Status */}
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
