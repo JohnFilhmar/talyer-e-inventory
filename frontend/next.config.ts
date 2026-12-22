@@ -57,8 +57,25 @@ const isLoopbackImageHost = (() => {
   }
 })();
 
+/**
+ * Sent with every page. The API sets its own through helmet; pages had none, so
+ * another site could show ours in a frame and catch clicks and typing. No
+ * script-src here: Next inlines scripts, which needs a per-request nonce.
+ */
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
+  // The scanner needs the camera; nothing needs the rest.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=()' },
+];
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
+  headers: async () => [{ source: '/:path*', headers: securityHeaders }],
   reactCompiler: true,
   images: {
     unoptimized: isDev || isLoopbackImageHost,

@@ -105,7 +105,7 @@ export const getBranches = asyncHandler(async (req, res) => {
   const [branches, total] = await Promise.all([
     (showManager
       ? Branch.find(query).populate('manager', 'name email')
-      : Branch.find(query).select('-manager'))
+      : Branch.find(query).select('-manager -settings'))
       .skip(skip)
       .limit(limitNum)
       .sort({ createdAt: -1 }),
@@ -141,7 +141,7 @@ export const getBranch = asyncHandler(async (req, res) => {
     ? await Branch.findById(id)
         .populate('manager', 'name email role')
         .populate('staffCount')
-    : await Branch.findById(id).select('-manager');
+    : await Branch.findById(id).select('-manager -settings');
 
   if (!branch) {
     return ApiResponse.error(res, 404, 'Branch not found');

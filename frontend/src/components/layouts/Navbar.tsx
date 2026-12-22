@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/hooks/useAuth';
+import { canOpenPage } from '@/lib/auth/pageAccess';
 import { useOutboxQueue } from '@/hooks/useOutboxQueue';
 import { PendingBadge } from '@/components/offline/PendingBadge';
 import type { UserRole } from '@/types/auth';
@@ -15,7 +16,6 @@ interface NavItem {
   label: string;
   href: string;
   icon: React.ReactNode;
-  roles?: UserRole[]; // If undefined, accessible to all authenticated users
 }
 
 /**
@@ -39,7 +39,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Categories',
@@ -49,7 +48,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Motorcycles',
@@ -59,7 +57,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 18a3 3 0 100-6 3 3 0 000 6zm14 0a3 3 0 100-6 3 3 0 000 6zM8 15h5l3-5h3m-6 0L11 7H8m-3 8l3-5h3" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Products',
@@ -69,7 +66,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Stock',
@@ -79,7 +75,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Suppliers',
@@ -89,7 +84,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Users',
@@ -99,7 +93,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
       </svg>
     ),
-    roles: ['admin'],
   },
   {
     label: 'Sales',
@@ -109,7 +102,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
       </svg>
     ),
-    roles: ['admin', 'salesperson'],
   },
   {
     label: 'Services',
@@ -120,7 +112,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
     ),
-    roles: ['admin', 'salesperson'],
   },
   {
     label: 'My Jobs',
@@ -130,7 +121,6 @@ const navItems: NavItem[] = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
       </svg>
     ),
-    roles: ['mechanic'],
   },
   // Additional nav items will be added in future phases:
   // - Customers
@@ -159,7 +149,7 @@ const roleBadges: Record<UserRole, { bg: string; text: string }> = {
  */
 export const Navbar: React.FC = () => {
   const pathname = usePathname();
-  const { user, logout, hasRole } = useAuth();
+  const { user, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const [userMenuOpen, setUserMenuOpen] = React.useState(false);
   // Single poll for the whole navbar — feeds both the desktop icon-only
@@ -170,10 +160,7 @@ export const Navbar: React.FC = () => {
   const pendingOutboxCount = outboxEntries?.length ?? null;
 
   // Filter nav items based on user role
-  const accessibleNavItems = navItems.filter((item) => {
-    if (!item.roles) return true;
-    return item.roles.some((role) => hasRole(role));
-  });
+  const accessibleNavItems = navItems.filter((item) => canOpenPage(item.href, user?.role));
 
   // Check if link is active
   const isActive = (href: string) => {

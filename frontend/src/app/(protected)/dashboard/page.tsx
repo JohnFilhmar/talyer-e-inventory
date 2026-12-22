@@ -114,6 +114,21 @@ const ICONS = {
   ),
 };
 
+/** Admins only: inventory is not open to other roles, here or in the API. */
+function LowStockCard() {
+  const lowStock = useLowStock({ limit: 1 });
+  return (
+    <StatCard
+      title="Low stock items"
+      value={lowStock.data?.pagination?.total ?? lowStock.data?.data.length}
+      isLoading={lowStock.isLoading}
+      isError={lowStock.isError}
+      icon={ICONS.warning}
+      href="/stock"
+    />
+  );
+}
+
 /**
  * The figures an admin or a salesperson sees.
  *
@@ -127,8 +142,8 @@ const ICONS = {
  * the scoping the rest of the app uses is the scoping these numbers get.
  */
 const SalesStatCards: React.FC = () => {
+  const { isAdmin } = useAuth();
   const stats = useSalesStats();
-  const lowStock = useLowStock({ limit: 1 });
   const jobs = useServiceOrders({ status: 'in-progress', limit: 1 });
 
   return (
@@ -149,14 +164,7 @@ const SalesStatCards: React.FC = () => {
         icon={ICONS.receipt}
         href="/sales?status=pending"
       />
-      <StatCard
-        title="Low stock items"
-        value={lowStock.data?.pagination?.total ?? lowStock.data?.data.length}
-        isLoading={lowStock.isLoading}
-        isError={lowStock.isError}
-        icon={ICONS.warning}
-        href="/stock"
-      />
+      {isAdmin() && <LowStockCard />}
       <StatCard
         title="Jobs in progress"
         value={jobs.data?.pagination?.total ?? jobs.data?.data.length}
@@ -224,7 +232,7 @@ export default function DashboardPage() {
           Welcome back, {user?.name?.split(' ')[0] || 'User'}!
         </h1>
         <p className="mt-1 text-gray-600">
-          Here is what is happening with your inventory today.
+          Here is what is happening today.
         </p>
       </div>
 
@@ -252,7 +260,7 @@ export default function DashboardPage() {
               }
             />
           )}
-          {(isAdmin() || hasRole(['salesperson'])) && (
+          {isAdmin() && (
             <QuickAction
               title="Check Inventory"
               description="View current stock levels"

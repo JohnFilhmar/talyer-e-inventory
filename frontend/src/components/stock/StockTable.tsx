@@ -89,6 +89,16 @@ const SortHeader: React.FC<SortHeaderProps> = ({
   );
 };
 
+/** A product's name, linked to its page for admins; others may not open it. */
+function ProductLink({ productId, linked, children }: { productId: string; linked: boolean; children: React.ReactNode }) {
+  if (!linked) return <div>{children}</div>;
+  return (
+    <Link href={`/products/${productId}`} className="block hover:text-yellow-600 dark:hover:text-yellow-400">
+      {children}
+    </Link>
+  );
+}
+
 /**
  * StockTable component
  * 
@@ -215,10 +225,7 @@ export const StockTable: React.FC<StockTableProps> = ({
                   className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                 >
                   <td className="px-6 py-4">
-                    <Link
-                      href={`/products/${productId}`}
-                      className="hover:text-yellow-600 dark:hover:text-yellow-400"
-                    >
+                    <ProductLink productId={productId} linked={isAdmin}>
                       <div className="font-medium text-gray-900 dark:text-gray-100">
                         {productName}
                       </div>
@@ -227,7 +234,7 @@ export const StockTable: React.FC<StockTableProps> = ({
                           SKU: {productSku}
                         </div>
                       )}
-                    </Link>
+                    </ProductLink>
                   </td>
                   <td className="px-6 py-4 text-gray-900 dark:text-gray-100">
                     {branchName}
@@ -320,10 +327,7 @@ export const StockTable: React.FC<StockTableProps> = ({
           return (
             <div key={stock._id} className="p-4">
               <div className="flex items-start justify-between mb-2">
-                <Link
-                  href={`/products/${productId}`}
-                  className="hover:text-yellow-600 dark:hover:text-yellow-400"
-                >
+                <ProductLink productId={productId} linked={isAdmin}>
                   <div className="font-medium text-gray-900 dark:text-gray-100">
                     {productName}
                   </div>
@@ -332,7 +336,7 @@ export const StockTable: React.FC<StockTableProps> = ({
                       SKU: {productSku}
                     </div>
                   )}
-                </Link>
+                </ProductLink>
                 <Badge variant={status.variant} size="sm">
                   <StatusIcon className="w-3 h-3 mr-1" />
                   {status.label}

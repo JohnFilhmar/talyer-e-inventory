@@ -56,7 +56,7 @@ const mongoIdValidation = [
 router.get(
   '/',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   listSuppliersValidation,
   handleValidationErrors,
   supplierController.getSuppliers
@@ -66,7 +66,7 @@ router.get(
 router.get(
   '/:id',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   mongoIdValidation,
   handleValidationErrors,
   supplierController.getSupplier

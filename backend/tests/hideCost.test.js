@@ -61,9 +61,7 @@ describe('cost is hidden from everyone but admins', () => {
   it.each([
     ['product list', () => '/api/products'],
     ['product detail', () => `/api/products/${cheap._id}`],
-    ['product stock', () => `/api/stock/product/${cheap._id}`],
-    ['stock list', () => '/api/stock'],
-    ['branch stock', () => `/api/stock/branch/${branch._id}`],
+    ['what a branch can sell', () => `/api/stock/branch/${branch._id}/sellable`],
   ])('%s sends no cost or margin to a salesperson', async (_label, path) => {
     const { token } = await createTestSalesperson(branch._id);
     const res = await get(token, path());
@@ -93,26 +91,16 @@ describe('cost is hidden from everyone but admins', () => {
   });
 });
 
-describe('restock cost is admin-only to set', () => {
+describe('restocking is for admins', () => {
   const restock = (token, body) =>
     request(app).post('/api/stock/restock').set('Authorization', `Bearer ${token}`).send(body);
 
-  it('refuses a cost price from a salesperson and changes nothing', async () => {
+  it('refuses a salesperson and changes nothing', async () => {
     const { token } = await createTestSalesperson(branch._id);
-    const res = await restock(token, { product: String(dear._id), branch: String(branch._id), quantity: 5, costPrice: 1 });
+    const res = await restock(token, { product: String(dear._id), branch: String(branch._id), quantity: 5 });
 
     expect(res.status).toBe(403);
-    expect(res.body.message).toBe('Only admins can set a cost price');
     expect(await Stock.countDocuments({ product: dear._id })).toBe(0);
-  });
-
-  it('lets a salesperson restock without one, the new row taking the product cost', async () => {
-    const { token } = await createTestSalesperson(branch._id);
-    const res = await restock(token, { product: String(dear._id), branch: String(branch._id), quantity: 5, sellingPrice: 300 });
-
-    expect(res.status).toBe(201);
-    expect(JSON.stringify(res.body)).not.toMatch(COST);
-    expect((await Stock.findOne({ product: dear._id }).lean()).costPrice).toBe(250);
   });
 
   it('still lets an admin set the cost', async () => {

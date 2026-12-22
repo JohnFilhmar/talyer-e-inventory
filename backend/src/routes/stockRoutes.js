@@ -169,7 +169,7 @@ const branchStockValidation = [
 router.get(
   '/',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   listStockValidation,
   handleValidationErrors,
   stockController.getAllStock
@@ -179,7 +179,7 @@ router.get(
 router.get(
   '/low-stock',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   lowStockValidation,
   handleValidationErrors,
   stockController.getLowStock
@@ -201,7 +201,7 @@ router.get(
 router.get(
   '/movements/stock/:stockId',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   stockIdValidation,
   movementsByStockValidation,
   handleValidationErrors,
@@ -212,7 +212,7 @@ router.get(
 router.get(
   '/movements/product/:productId',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   productIdValidation,
   movementsByProductValidation,
   handleValidationErrors,
@@ -223,7 +223,7 @@ router.get(
 router.get(
   '/movements/branch/:branchId',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   checkBranchAccess,
   branchIdValidation,
   movementsByBranchValidation,
@@ -235,7 +235,7 @@ router.get(
 router.get(
   '/transfers',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   listTransfersValidation,
   handleValidationErrors,
   stockController.getStockTransfers
@@ -245,7 +245,7 @@ router.get(
 router.get(
   '/transfers/:id',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   mongoIdValidation,
   handleValidationErrors,
   stockController.getStockTransfer
@@ -275,7 +275,7 @@ router.put(
 router.get(
   '/branch/:branchId',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   checkBranchAccess,
   branchIdValidation,
   branchStockValidation,
@@ -284,6 +284,8 @@ router.get(
 );
 
 // GET /api/stock/branch/:branchId/sellable - Every sellable row at once, for New Sale
+// The only stock route open to salespeople: inventory is for admins, but a sale
+// needs what their branch can sell and at what price.
 router.get(
   '/branch/:branchId/sellable',
   protect,
@@ -298,7 +300,7 @@ router.get(
 router.get(
   '/product/:productId',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   productIdValidation,
   handleValidationErrors,
   stockController.getProductStock
@@ -308,7 +310,7 @@ router.get(
 router.post(
   '/restock',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   restockValidation,
   handleValidationErrors,
   stockController.restockProduct
@@ -318,7 +320,7 @@ router.post(
 router.put(
   '/:id/restock',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN),
   restockByIdValidation,
   handleValidationErrors,
   stockController.restockById

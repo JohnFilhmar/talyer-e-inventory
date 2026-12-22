@@ -625,6 +625,11 @@ export const restockProduct = transactional(async (req, res) => {
   if (costPrice !== undefined && req.user.role !== USER_ROLES.ADMIN) {
     return ApiResponse.error(res, 403, 'Only admins can set a cost price');
   }
+  // Nor the selling price: restocking one unit with a new price was a way
+  // around the admin-only price endpoint. A new row takes the product's price.
+  if (sellingPrice !== undefined && req.user.role !== USER_ROLES.ADMIN) {
+    return ApiResponse.error(res, 403, 'Only admins can set a selling price');
+  }
 
   const scope = resolveBranchScope(req.user, branch);
   if (!scope.ok) {
