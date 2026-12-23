@@ -150,7 +150,9 @@ export const BranchFormModal: React.FC<BranchFormModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto">
       {/* Overlay */}
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
@@ -161,7 +163,7 @@ export const BranchFormModal: React.FC<BranchFormModalProps> = ({
           <h2 className="text-xl font-bold text-black">
             {isEditing ? 'Edit Branch' : 'Add Branch'}
           </h2>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 text-gray-500 hover:text-black hover:bg-gray-100 rounded-md transition-colors"
           >
@@ -249,7 +251,7 @@ export const BranchFormModal: React.FC<BranchFormModalProps> = ({
           {/* Manager */}
           <h3 className="text-sm font-semibold text-gray-700 mb-3">Management</h3>
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="branch-form-modal-branch-manager" className="block text-sm font-medium text-gray-700 mb-1">
               Branch Manager (Optional)
             </label>
             {managersLoading ? (
@@ -258,7 +260,7 @@ export const BranchFormModal: React.FC<BranchFormModalProps> = ({
                 <span className="text-sm text-gray-500">Loading managers...</span>
               </div>
             ) : (
-              <select
+              <select id="branch-form-modal-branch-manager"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                 {...register('manager')}
               >
@@ -277,10 +279,10 @@ export const BranchFormModal: React.FC<BranchFormModalProps> = ({
 
           {/* Description */}
           <div className="mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="branch-form-modal-description" className="block text-sm font-medium text-gray-700 mb-1">
               Description (Optional)
             </label>
-            <textarea
+            <textarea id="branch-form-modal-description"
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent resize-none"
               rows={3}
               placeholder="Brief description of the branch..."

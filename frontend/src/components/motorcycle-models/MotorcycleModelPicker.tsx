@@ -86,14 +86,11 @@ export const MotorcycleModelPicker: React.FC<MotorcycleModelPickerProps> = ({
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-        {label}
-      </label>
-
-      {/* Always holds '' as its value: this is an "add" action, not a bound
+            {/* Always holds '' as its value: this is an "add" action, not a bound
           field. Showing the last pick would read as a single-value selection
           when the real state is the chip list below. */}
       <Combobox
+        label={label}
         options={availableOptions}
         value=""
         onChange={handleAdd}
@@ -118,10 +115,10 @@ export const MotorcycleModelPicker: React.FC<MotorcycleModelPickerProps> = ({
                 type="button"
                 onClick={() => handleRemove(id)}
                 disabled={disabled}
-                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 disabled:opacity-50"
+                className="-my-1 -mr-1 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-50"
                 aria-label={`Remove ${labelFor(id)}`}
               >
-                <X className="w-3 h-3" />
+                <X className="w-4 h-4" />
               </button>
             </span>
           ))}

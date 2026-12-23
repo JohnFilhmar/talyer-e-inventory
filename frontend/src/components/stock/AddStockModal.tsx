@@ -218,7 +218,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
           >
@@ -237,7 +237,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
         <form onSubmit={handleSubmit(handleBeforeSubmit)} className="space-y-4">
           {/* Product Search */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="add-stock-modal-product" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Product <span className="text-red-500">*</span>
             </label>
             <div className="flex items-center justify-between gap-2 mb-2">
@@ -266,7 +266,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
               ) : (
                 <div ref={productSearchRef} className="relative flex-1 min-w-0">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-                  <input
+                  <input id="add-stock-modal-product"
                     type="text"
                     value={productSearch}
                     onChange={(e) => {
@@ -382,10 +382,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
 
           {/* Branch Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="add-stock-modal-branch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Branch <span className="text-red-500">*</span>
             </label>
-            <select
+            <select id="add-stock-modal-branch"
               {...register('branch')}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
             >
@@ -404,10 +404,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
           {/* Quantity & Location */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="add-stock-modal-quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Quantity <span className="text-red-500">*</span>
               </label>
-              <input
+              <input id="add-stock-modal-quantity"
                 type="number"
                 {...register('quantity', { valueAsNumber: true })}
                 min={1}
@@ -418,10 +418,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="add-stock-modal-location" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Location (optional)
               </label>
-              <input
+              <input id="add-stock-modal-location"
                 type="text"
                 {...register('location')}
                 placeholder="e.g., Aisle 3, Shelf B"
@@ -435,10 +435,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
           <div className={`grid grid-cols-1 gap-4 ${canSetCost ? 'md:grid-cols-2' : ''}`}>
             {canSetCost && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="add-stock-modal-cost-price" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Cost Price (₱) <span className="text-red-500">*</span>
               </label>
-              <input
+              <input id="add-stock-modal-cost-price"
                 type="number"
                 {...register('costPrice', { valueAsNumber: true })}
                 min={0}
@@ -489,10 +489,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
           {!existingRow && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="add-stock-modal-reorder-point" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Reorder Point
               </label>
-              <input
+              <input id="add-stock-modal-reorder-point"
                 type="number"
                 {...register('reorderPoint', { valueAsNumber: true })}
                 min={0}
@@ -501,10 +501,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
               <p className="mt-1 text-xs text-gray-500">Alert when stock falls below this</p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="add-stock-modal-reorder-quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Reorder Quantity
               </label>
-              <input
+              <input id="add-stock-modal-reorder-quantity"
                 type="number"
                 {...register('reorderQuantity', { valueAsNumber: true })}
                 min={1}
@@ -517,10 +517,10 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
 
           {/* Supplier */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="add-stock-modal-supplier" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Supplier (optional)
             </label>
-            <select
+            <select id="add-stock-modal-supplier"
               {...register('supplier')}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
             >

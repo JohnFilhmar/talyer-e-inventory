@@ -39,7 +39,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   // Cost reaches admins only (the API strips it for everyone else), and a
   // margin beside the selling price would give it away, so both need it.
   const costPrice = isAdmin ? product.costPrice : undefined;
-  const profitMargin = costPrice !== undefined ? calculateProfitMargin(costPrice, product.sellingPrice) : null;
+  const profitMargin = costPrice !== undefined && product.sellingPrice > 0 ? calculateProfitMargin(costPrice, product.sellingPrice) : null;
   const categoryName = isPopulatedCategory(product.category) 
     ? product.category.name 
     : 'Uncategorized';
@@ -52,7 +52,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <div className="bg-white dark:bg-gray-900 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow group">
       {/* Image */}
-      <Link href={`/products/${product._id}`}>
+      <Link href={`/products/${product._id}`} aria-label={product.name}>
         <div className="relative aspect-square bg-gray-100 dark:bg-gray-800">
           {product.primaryImage || (product.images && product.images.length > 0) ? (
             <Image
@@ -95,7 +95,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Name and SKU */}
         <Link href={`/products/${product._id}`}>
-          <h3 className="font-semibold text-gray-900 dark:text-gray-100 truncate hover:text-yellow-600 dark:hover:text-yellow-400 transition-colors">
+          <h3 title={product.name} className="font-semibold text-gray-900 dark:text-gray-100 truncate hover:text-yellow-600 dark:hover:text-yellow-400 transition-colors">
             {product.name}
           </h3>
         </Link>
@@ -123,7 +123,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div className="mt-3 space-y-1">
           <div className="flex items-center justify-between">
             <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
-              {formatPrice(product.sellingPrice)}
+              {product.sellingPrice > 0 ? formatPrice(product.sellingPrice) : 'No price yet'}
             </span>
             {profitMargin !== null && (
               <Badge
@@ -143,7 +143,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Tags */}
         {product.tags && product.tags.length > 0 && (
-          <div className="flex items-center gap-1 mt-3 overflow-x-auto">
+          <div className="flex items-center flex-wrap gap-1 mt-3">
             <Tag className="w-3 h-3 text-gray-400 shrink-0" />
             {product.tags.slice(0, 3).map((tag) => (
               <span

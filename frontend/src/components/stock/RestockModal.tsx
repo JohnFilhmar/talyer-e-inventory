@@ -125,7 +125,7 @@ export const RestockModal: React.FC<RestockModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
           >
@@ -160,10 +160,10 @@ export const RestockModal: React.FC<RestockModalProps> = ({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Quantity */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="restock-modal-quantity-to-add" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Quantity to Add <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id="restock-modal-quantity-to-add"
               type="number"
               {...register('quantity', { valueAsNumber: true })}
               min={1}
@@ -176,10 +176,10 @@ export const RestockModal: React.FC<RestockModalProps> = ({
 
           {/* Supplier */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="restock-modal-supplier" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Supplier
             </label>
-            <select
+            <select id="restock-modal-supplier"
               {...register('supplierId')}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
             >
@@ -194,10 +194,10 @@ export const RestockModal: React.FC<RestockModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="restock-modal-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Notes
             </label>
-            <textarea
+            <textarea id="restock-modal-notes"
               {...register('notes')}
               rows={3}
               placeholder="Add any notes about this restock..."

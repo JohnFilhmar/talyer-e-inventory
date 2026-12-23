@@ -212,7 +212,9 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 overflow-y-auto">
       {/* Backdrop */}
       <div 
         className="fixed inset-0 bg-black/50 transition-opacity"
@@ -229,7 +231,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             </h2>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+              className="-mr-2 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
               aria-label="Close"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -266,7 +268,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
             {/* Parent Category */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="category-form-modal-parent-category" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Parent Category (Optional)
               </label>
               {categoriesLoading ? (
@@ -275,7 +277,7 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
                   <span className="text-sm text-gray-500">Loading categories...</span>
                 </div>
               ) : (
-                <select
+                <select id="category-form-modal-parent-category"
                   className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                   {...register('parent')}
                 >
@@ -294,9 +296,9 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
             {/* Color Picker */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Category Color (Optional)
-              </label>
+              </p>
               <div className="grid grid-cols-9 gap-2">
                 {/* Clear option */}
                 <button
@@ -355,10 +357,10 @@ export const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
             {/* Description */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="category-form-modal-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Description (Optional)
               </label>
-              <textarea
+              <textarea id="category-form-modal-description"
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent resize-none"
                 rows={3}
                 placeholder="Brief description of the category..."

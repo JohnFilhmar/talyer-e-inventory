@@ -284,12 +284,12 @@ router.get(
 );
 
 // GET /api/stock/branch/:branchId/sellable - Every sellable row at once, for New Sale
-// The only stock route open to salespeople: inventory is for admins, but a sale
-// needs what their branch can sell and at what price.
+// The only stock route open to staff: inventory is for admins, but a sale, and
+// the parts on a service job, need what the branch can sell and at what price.
 router.get(
   '/branch/:branchId/sellable',
   protect,
-  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON),
+  authorize(USER_ROLES.ADMIN, USER_ROLES.SALESPERSON, USER_ROLES.MECHANIC),
   checkBranchAccess,
   branchIdValidation,
   handleValidationErrors,

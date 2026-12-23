@@ -118,9 +118,9 @@ export default function LoginForm() {
                 rightIcon={
                   <button
                     type="button"
-                    className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                    className="-mr-2 p-2 text-gray-500 hover:text-gray-700"
                     onClick={() => setShowPassword(!showPassword)}
-                    tabIndex={-1}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? (
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -139,7 +139,7 @@ export default function LoginForm() {
               <div className="mt-2 flex justify-end">
                 <Link
                   href="/forgot-password"
-                  className="text-sm font-medium text-yellow-600 hover:text-yellow-500"
+                  className="inline-block py-2 text-sm font-medium text-yellow-600 hover:text-yellow-500"
                 >
                   Forgot your password?
                 </Link>

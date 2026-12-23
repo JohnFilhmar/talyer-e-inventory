@@ -263,7 +263,7 @@ export default function EditProductPage() {
   // Auth check
   if (!user || !isAdmin()) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error">
           You do not have permission to edit products.
         </Alert>
@@ -291,7 +291,7 @@ export default function EditProductPage() {
   // Error state
   if (productError) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error" title="Error loading product">
           {productError.message}
         </Alert>
@@ -308,7 +308,7 @@ export default function EditProductPage() {
   // Not found
   if (!product) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="warning" title="Product not found">
           The product you&apos;re trying to edit does not exist.
         </Alert>
@@ -325,11 +325,11 @@ export default function EditProductPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-4xl">
+    <div className="container mx-auto sm:px-4 sm:py-6 max-w-4xl">
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
-        <Link href={`/products/${productId}`}>
-          <Button variant="ghost" size="sm">
+        <Link tabIndex={-1} aria-label="Back to product" href={`/products/${productId}`}>
+          <Button aria-label="Back to product" variant="ghost" size="sm">
             <ArrowLeft className="w-4 h-4" />
           </Button>
         </Link>
@@ -423,7 +423,7 @@ export default function EditProductPage() {
             />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="products-id-edit-category" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Category
               </label>
               <Controller
@@ -442,7 +442,7 @@ export default function EditProductPage() {
               />
             </div>
 
-            <Input
+            <Input id="products-id-edit-category"
               label="Brand"
               placeholder="e.g., DeWalt"
               error={errors.brand?.message}
@@ -496,10 +496,10 @@ export default function EditProductPage() {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="products-id-edit-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Description
               </label>
-              <textarea
+              <textarea id="products-id-edit-description"
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent resize-none"
                 rows={4}
                 placeholder="Detailed product description..."
@@ -570,9 +570,9 @@ export default function EditProductPage() {
 
             {/* Real-time Profit Margin Display */}
             <div className="flex flex-col">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Profit Margin
-              </label>
+              </p>
               <div className={`
                 flex items-center gap-2 px-3 py-2 rounded-md border
                 ${profitMargin >= 20
@@ -627,13 +627,14 @@ export default function EditProductPage() {
           <div className="space-y-3">
             <div className="flex gap-2">
               <Input
+                aria-label="Add a tag"
                 placeholder="Add a tag..."
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleTagKeyDown}
                 className="flex-1"
               />
-              <Button type="button" variant="secondary" onClick={handleAddTag}>
+              <Button aria-label="Add tag" type="button" variant="secondary" onClick={handleAddTag}>
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
@@ -646,12 +647,12 @@ export default function EditProductPage() {
                     className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded text-sm"
                   >
                     {tag}
-                    <button
+                    <button aria-label="Remove tag"
                       type="button"
                       onClick={() => handleRemoveTag(tag)}
-                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                      className="-my-1 -mr-2 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-4 h-4" />
                     </button>
                   </span>
                 ))}

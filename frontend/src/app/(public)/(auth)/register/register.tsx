@@ -133,9 +133,9 @@ export default function RegisterForm() {
               rightIcon={
                 <button
                   type="button"
-                  className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                  className="-mr-2 p-2 text-gray-500 hover:text-gray-700"
                   onClick={() => setShowPassword(!showPassword)}
-                  tabIndex={-1}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -161,9 +161,9 @@ export default function RegisterForm() {
               rightIcon={
                 <button
                   type="button"
-                  className="text-gray-400 hover:text-gray-600 focus:outline-none"
+                  className="-mr-2 p-2 text-gray-500 hover:text-gray-700"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  tabIndex={-1}
+                  aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                 >
                   {showConfirmPassword ? (
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -190,17 +190,6 @@ export default function RegisterForm() {
           >
             Create account
           </Button>
-
-          <p className="text-xs text-center text-gray-500">
-            By creating an account, you agree to our{' '}
-            <Link href="/terms" className="text-yellow-600 hover:text-yellow-500">
-              Terms of Service
-            </Link>{' '}
-            and{' '}
-            <Link href="/privacy" className="text-yellow-600 hover:text-yellow-500">
-              Privacy Policy
-            </Link>
-          </p>
         </form>
 
         {/* Footer */}

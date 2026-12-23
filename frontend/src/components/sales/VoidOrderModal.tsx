@@ -118,7 +118,7 @@ export function VoidOrderModal({ isOpen, onClose, order }: VoidOrderModalProps) 
                 key={text}
                 type="button"
                 onClick={() => setReason(text)}
-                className="rounded-full bg-gray-100 dark:bg-gray-800 px-3 py-1 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
+                className="rounded-full bg-gray-100 dark:bg-gray-800 px-3 py-2 text-xs text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
               >
                 {text}
               </button>

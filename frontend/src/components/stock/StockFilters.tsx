@@ -141,6 +141,7 @@ export const StockFilters: React.FC<StockFiltersProps> = ({
               type="text"
               value={local.search}
               onChange={(e) => handleChange('search', e.target.value)}
+              aria-label="Search stock"
               placeholder="Search by product name, SKU, or barcode..."
               className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 placeholder-gray-500 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
             />
@@ -162,6 +163,7 @@ export const StockFilters: React.FC<StockFiltersProps> = ({
           <div className="relative">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
             <select
+              aria-label="Branch"
               value={branchId}
               onChange={(e) => onBranchChange(e.target.value)}
               disabled={branchesLoading}

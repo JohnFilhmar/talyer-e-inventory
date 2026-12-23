@@ -157,9 +157,7 @@ export interface ServicePayment {
  */
 export interface ServiceUser {
   _id: string;
-  firstName: string;
-  lastName: string;
-  name?: string;
+  name: string;
   email?: string;
   role?: string;
 }
@@ -496,7 +494,7 @@ export function formatDateTime(dateString?: string): string {
 export function getMechanicName(assignedTo?: ServiceUser | string): string {
   if (!assignedTo) return 'Unassigned';
   if (typeof assignedTo === 'string') return 'Loading...';
-  return assignedTo.name || `${assignedTo.firstName} ${assignedTo.lastName}`;
+  return assignedTo.name;
 }
 
 /**

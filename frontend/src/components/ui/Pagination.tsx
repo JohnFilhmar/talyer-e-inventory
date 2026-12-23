@@ -70,7 +70,7 @@ export const Pagination: React.FC<PaginationProps> = ({
       </p>
 
       {pages > 1 && (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between sm:justify-start gap-2">
           <Button
             variant="secondary"
             size="sm"
@@ -105,7 +105,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             )}
           </div>
 
-          <span className="sm:hidden text-sm text-gray-600">
+          <span className="sm:hidden whitespace-nowrap text-sm text-gray-600">
             Page {page} of {pages}
           </span>
 

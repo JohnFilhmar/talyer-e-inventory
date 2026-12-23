@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import { X, DollarSign } from 'lucide-react';
+import { PhilippinePeso } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Alert } from '@/components/ui/Alert';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { useUpdateServicePayment } from '@/hooks/useServices';
 import {
   ServiceOrder,
@@ -90,8 +93,8 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
       });
 
       onClose();
-    } catch (error) {
-      console.error('Failed to update payment:', error);
+    } catch {
+      // Shown from the mutation error in the form.
     }
   };
 
@@ -127,47 +130,28 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
   const isPaymentLocked = order.status === 'cancelled';
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 transition-opacity"
-        onClick={handleClose}
-      />
-
-      {/* Modal */}
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-md transform rounded-lg bg-white dark:bg-gray-900 shadow-xl transition-all">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 p-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Update Payment
-            </h2>
-            <button
-              onClick={handleClose}
-              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Content */}
+    <Modal isOpen={isOpen} onClose={handleClose} title="Update Payment" showCloseButton>
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
+            {updatePaymentMutation.error && (
+              <Alert variant="error">{apiErrorMessage(updatePaymentMutation.error, 'The payment was not saved.')}</Alert>
+            )}
+
             {/* Order Summary */}
             <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Job Number</span>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="shrink-0 text-gray-600 dark:text-gray-400">Job Number</span>
                 <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
                   {order.jobNumber}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Total Due</span>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="shrink-0 text-gray-600 dark:text-gray-400">Total Due</span>
                 <span className="font-medium text-gray-900 dark:text-gray-100">
                   {formatCurrency(totalDue)}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Current Status</span>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="shrink-0 text-gray-600 dark:text-gray-400">Current Status</span>
                 <span
                   className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getPaymentStatusColor(order.payment.status)}`}
                 >
@@ -186,9 +170,9 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
               <>
                 {/* Payment Method */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Payment Method
-                  </label>
+                  </p>
                   <div className="grid grid-cols-3 gap-2">
                     {PAYMENT_METHOD_OPTIONS.map((option) => (
                       <button
@@ -197,7 +181,7 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
                         onClick={() => setPaymentMethod(option.value as PaymentMethod)}
                         className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors ${
                           paymentMethod === option.value
-                            ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400'
+                            ? 'border-black bg-yellow-400 text-black'
                             : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
                         }`}
                       >
@@ -216,7 +200,7 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
                     Amount Paid
                   </label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <PhilippinePeso className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                     <input
                       id="amount-paid"
                       type="number"
@@ -224,19 +208,19 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
                       min="0"
                       value={amountPaid}
                       onChange={(e) => setAmountPaid(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                       placeholder="0.00"
                     />
                   </div>
 
                   {/* Quick Amount Buttons */}
-                  <div className="flex items-center gap-2 mt-2">
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
                     {quickAmounts.map((qa) => (
                       <button
                         key={qa.label}
                         type="button"
                         onClick={() => applyQuickAmount(qa)}
-                        className="px-2 py-1 text-xs font-medium text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 rounded hover:bg-blue-100 dark:hover:bg-blue-900/40 transition-colors"
+                        className="min-h-9 px-3 py-1.5 text-sm font-medium text-black dark:text-gray-100 bg-gray-100 dark:bg-gray-800 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
                       >
                         {qa.label}
                       </button>
@@ -267,8 +251,8 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
                       </span>
                     </div>
                   )}
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600 dark:text-gray-400">New Status</span>
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="shrink-0 text-gray-600 dark:text-gray-400">New Status</span>
                     <span
                       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${getPaymentStatusColor(derivedPaymentStatus)}`}
                     >
@@ -304,9 +288,7 @@ export const UpdateServicePaymentModal: React.FC<UpdateServicePaymentModalProps>
               )}
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

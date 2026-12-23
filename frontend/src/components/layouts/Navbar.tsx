@@ -250,7 +250,7 @@ export const Navbar: React.FC = () => {
                   </span>
                 </div>
                 <div className="text-left">
-                  <p className="text-sm font-medium text-black truncate max-w-30">
+                  <p className="text-sm font-medium text-black truncate max-w-30" title={user?.name}>
                     {user?.name}
                   </p>
                   <p className="text-xs text-gray-500 capitalize">{user?.role}</p>
@@ -282,13 +282,6 @@ export const Navbar: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <Link
-                      href="/profile"
-                      className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                      onClick={() => setUserMenuOpen(false)}
-                    >
-                      Profile Settings
-                    </Link>
                     <button
                       onClick={() => {
                         setUserMenuOpen(false);
@@ -377,13 +370,6 @@ export const Navbar: React.FC = () => {
               </span>
             )}
             <div className="mt-3 space-y-1">
-              <Link
-                href="/profile"
-                className="block px-3 py-2 text-base font-medium text-gray-600 hover:text-black hover:bg-gray-100 rounded-md"
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                Profile Settings
-              </Link>
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);

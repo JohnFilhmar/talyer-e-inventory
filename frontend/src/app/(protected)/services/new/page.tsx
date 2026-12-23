@@ -243,10 +243,10 @@ export default function NewServicePage() {
             {/* Branch Selection (Admin only) */}
             {isAdmin() && (
               <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label htmlFor="services-new-branch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Branch <span className="text-red-500">*</span>
                 </label>
-                <select
+                <select id="services-new-branch"
                   {...register('branch')}
                   value={selectedBranchId}
                   onChange={(e) => {
@@ -277,12 +277,12 @@ export default function NewServicePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
+                    <input id="services-new-name"
                       type="text"
                       {...register('customer.name')}
                       className="w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -295,14 +295,14 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Phone <span className="text-red-500">*</span>
                   </label>
                   <Controller
                     name="customer.phone"
                     control={control}
                     render={({ field }) => (
-                      <PhoneInput
+                      <PhoneInput id="services-new-phone"
                         value={field.value}
                         onChange={(value) => {
                           field.onChange(value);
@@ -318,12 +318,12 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Email (optional)
                   </label>
                   <div className="relative">
                     <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
+                    <input id="services-new-email"
                       type="email"
                       {...register('customer.email')}
                       className="w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -336,12 +336,12 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Address (optional)
                   </label>
                   <div className="relative">
                     <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
+                    <input id="services-new-address"
                       type="text"
                       {...register('customer.address')}
                       className="w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -360,10 +360,10 @@ export default function NewServicePage() {
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-make" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Make
                   </label>
-                  <input
+                  <input id="services-new-make"
                     type="text"
                     {...register('vehicle.make')}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -372,10 +372,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-model" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Model
                   </label>
-                  <input
+                  <input id="services-new-model"
                     type="text"
                     {...register('vehicle.model')}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -384,10 +384,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-year" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Year
                   </label>
-                  <input
+                  <input id="services-new-year"
                     type="number"
                     {...register('vehicle.year', { valueAsNumber: true })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -398,10 +398,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-plate-number" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Plate Number
                   </label>
-                  <input
+                  <input id="services-new-plate-number"
                     type="text"
                     {...register('vehicle.plateNumber')}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent uppercase"
@@ -410,10 +410,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-vin" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     VIN (optional)
                   </label>
-                  <input
+                  <input id="services-new-vin"
                     type="text"
                     {...register('vehicle.vin')}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -422,10 +422,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-mileage" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Mileage (km)
                   </label>
-                  <input
+                  <input id="services-new-mileage"
                     type="number"
                     {...register('vehicle.mileage', { valueAsNumber: true })}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -444,10 +444,10 @@ export default function NewServicePage() {
               </h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-service-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Service Description <span className="text-red-500">*</span>
                   </label>
-                  <textarea
+                  <textarea id="services-new-service-description"
                     {...register('description')}
                     rows={3}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -459,10 +459,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-initial-diagnosis" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Initial Diagnosis (optional)
                   </label>
-                  <textarea
+                  <textarea id="services-new-initial-diagnosis"
                     {...register('diagnosis')}
                     rows={2}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -471,10 +471,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Notes (optional)
                   </label>
-                  <textarea
+                  <textarea id="services-new-notes"
                     {...register('notes')}
                     rows={2}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -494,9 +494,9 @@ export default function NewServicePage() {
               </h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Priority
-                  </label>
+                  </p>
                   <div className="grid grid-cols-2 gap-2">
                     {SERVICE_PRIORITY_OPTIONS.map((option) => (
                       <label
@@ -520,10 +520,10 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-assign-to" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Assign To (optional)
                   </label>
-                  <select
+                  <select id="services-new-assign-to"
                     {...register('assignedTo')}
                     className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                     disabled={mechanicsLoading}
@@ -538,12 +538,12 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-scheduled-date" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Scheduled Date (optional)
                   </label>
                   <div className="relative">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
+                    <input id="services-new-scheduled-date"
                       type="datetime-local"
                       {...register('scheduledAt')}
                       className="w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -560,12 +560,12 @@ export default function NewServicePage() {
               </h3>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-labor-cost" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Labor Cost
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₱</span>
-                    <input
+                    <input id="services-new-labor-cost"
                       type="number"
                       {...register('laborCost', { valueAsNumber: true })}
                       className="w-full pl-8 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"
@@ -577,12 +577,12 @@ export default function NewServicePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="services-new-other-charges" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     Other Charges
                   </label>
                   <div className="relative">
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">₱</span>
-                    <input
+                    <input id="services-new-other-charges"
                       type="number"
                       {...register('otherCharges', { valueAsNumber: true })}
                       className="w-full pl-8 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-orange-500 focus:border-transparent"

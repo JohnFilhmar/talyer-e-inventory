@@ -129,7 +129,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
           >
@@ -148,10 +148,10 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Product Selection */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="create-transfer-modal-product" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Product <span className="text-red-500">*</span>
             </label>
-            <select
+            <select id="create-transfer-modal-product"
               {...register('product')}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
             >
@@ -171,10 +171,10 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* From Branch */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="create-transfer-modal-from-branch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 From Branch <span className="text-red-500">*</span>
               </label>
-              <select
+              <select id="create-transfer-modal-from-branch"
                 {...register('fromBranch')}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
               >
@@ -197,10 +197,10 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
 
             {/* To Branch */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="create-transfer-modal-to-branch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 To Branch <span className="text-red-500">*</span>
               </label>
-              <select
+              <select id="create-transfer-modal-to-branch"
                 {...register('toBranch')}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
               >
@@ -221,10 +221,10 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
 
           {/* Quantity */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="create-transfer-modal-quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Quantity <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id="create-transfer-modal-quantity"
               type="number"
               {...register('quantity', { valueAsNumber: true })}
               min={1}
@@ -243,10 +243,10 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="create-transfer-modal-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Notes
             </label>
-            <textarea
+            <textarea id="create-transfer-modal-notes"
               {...register('notes')}
               rows={3}
               placeholder="Add any notes about this transfer..."

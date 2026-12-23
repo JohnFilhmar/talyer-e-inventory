@@ -86,6 +86,8 @@ export function formatPhoneDisplay(phone: string): string {
 }
 
 interface PhoneInputProps {
+  /** Ties the field to its `<label htmlFor>`. */
+  id?: string;
   value: string;
   onChange: (value: string, normalized: string, isValid: boolean) => void;
   onBlur?: () => void;
@@ -113,6 +115,7 @@ interface PhoneInputProps {
  * - Only allows numeric input
  */
 export const PhoneInput: React.FC<PhoneInputProps> = ({
+  id,
   value,
   onChange,
   onBlur,
@@ -202,6 +205,7 @@ export const PhoneInput: React.FC<PhoneInputProps> = ({
           />
         )}
         <input
+          id={id}
           type="tel"
           inputMode="numeric"
           name={name}

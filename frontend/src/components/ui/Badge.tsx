@@ -53,7 +53,7 @@ export const Badge: React.FC<BadgeProps> = ({
   return (
     <span
       className={`
-        inline-flex items-center font-medium rounded-full
+        inline-flex items-center font-medium rounded-full [&>svg]:shrink-0
         ${variantStyles[variant]}
         ${sizeStyles[size]}
         ${className}

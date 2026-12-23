@@ -83,7 +83,9 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   if (!isOpen || !user) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
       {/* Overlay */}
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
@@ -92,7 +94,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-bold text-black">Change Password</h2>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 text-gray-500 hover:text-black hover:bg-gray-100 rounded-md transition-colors"
           >

@@ -161,7 +161,7 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
               setMessage(null);
               inputRef.current?.focus();
             }}
-            className="absolute right-2 top-2 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+            className="absolute right-1 top-1 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
             aria-label="Clear product search"
           >
             <X className="w-4 h-4" />
@@ -206,7 +206,7 @@ export function ProductPicker({ items, isLoading, quantityInCart, onAdd, onScan 
                           <span className="text-amber-600 dark:text-amber-400">No price</span>
                         )}
                       </p>
-                      {inCart > 0 && <p className="text-xs text-blue-600 dark:text-blue-400">{inCart} on this sale</p>}
+                      {inCart > 0 && <p className="text-xs font-medium text-black dark:text-gray-100">{inCart} added</p>}
                     </div>
                   </li>
                 );

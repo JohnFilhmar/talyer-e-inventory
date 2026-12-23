@@ -87,13 +87,13 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
           {/* Navigation arrows */}
           {sortedImages.length > 1 && (
             <>
-              <button
+              <button aria-label="Previous image"
                 onClick={goToPrevious}
                 className="absolute left-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-900/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white dark:hover:bg-gray-900"
               >
                 <ChevronLeft className="w-6 h-6" />
               </button>
-              <button
+              <button aria-label="Next image"
                 onClick={goToNext}
                 className="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/80 dark:bg-gray-900/80 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white dark:hover:bg-gray-900"
               >
@@ -117,7 +117,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
                 </Button>
               )}
               {onDeleteImage && (
-                <Button
+                <Button aria-label="Delete image"
                   size="sm"
                   variant="secondary"
                   onClick={() => onDeleteImage(activeImage._id)}
@@ -171,7 +171,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
           className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center"
           onClick={() => setIsZoomed(false)}
         >
-          <button
+          <button aria-label="Close"
             onClick={() => setIsZoomed(false)}
             className="absolute top-4 right-4 w-10 h-10 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center text-white transition-colors"
           >
@@ -192,7 +192,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
           {/* Navigation in zoom mode */}
           {sortedImages.length > 1 && (
             <>
-              <button
+              <button aria-label="Previous image"
                 onClick={(e) => {
                   e.stopPropagation();
                   goToPrevious();
@@ -201,7 +201,7 @@ export const ProductImageGallery: React.FC<ProductImageGalleryProps> = ({
               >
                 <ChevronLeft className="w-8 h-8" />
               </button>
-              <button
+              <button aria-label="Next image"
                 onClick={(e) => {
                   e.stopPropagation();
                   goToNext();

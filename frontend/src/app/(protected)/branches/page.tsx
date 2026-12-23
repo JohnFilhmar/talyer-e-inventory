@@ -145,6 +145,7 @@ export default function BranchesPage() {
           <div className="relative">
             <input
               type="text"
+              aria-label="Search branches"
               placeholder="Search by name, code, or city..."
               value={search}
               onChange={handleSearchChange}

@@ -37,7 +37,9 @@ export const DeleteMotorcycleModelModal: React.FC<DeleteMotorcycleModelModalProp
   const label = motorcycleModelLabel(motorcycleModel);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
       {/* Overlay */}
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 

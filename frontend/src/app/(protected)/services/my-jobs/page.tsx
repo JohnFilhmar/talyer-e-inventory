@@ -105,21 +105,12 @@ export default function MyJobsPage() {
   const jobs = useMemo(() => jobsData?.data || [], [jobsData]);
   const pagination = jobsData?.pagination;
 
-  // Group jobs by status for summary
-  const jobsByStatus = useMemo(() => {
-    const grouped = {
-      'in-progress': 0,
-      scheduled: 0,
-      pending: 0,
-      completed: 0,
-    };
-    jobs.forEach((job) => {
-      if (job.status in grouped) {
-        grouped[job.status as keyof typeof grouped]++;
-      }
-    });
-    return grouped;
-  }, [jobs]);
+  // Totals come from the server: counting the rows on screen stopped at one page
+  // and dropped to zero for every status but the chosen one.
+  const inProgressTotal = useMyJobs({ status: 'in-progress', limit: 1 }).data?.pagination?.total ?? 0;
+  const scheduledTotal = useMyJobs({ status: 'scheduled', limit: 1 }).data?.pagination?.total ?? 0;
+  const pendingTotal = useMyJobs({ status: 'pending', limit: 1 }).data?.pagination?.total ?? 0;
+  const completedTotal = useMyJobs({ status: 'completed', limit: 1 }).data?.pagination?.total ?? 0;
 
   // Handle filter reset
   const handleResetFilters = useCallback(() => {
@@ -182,11 +173,11 @@ export default function MyJobsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <Clock className="w-5 h-5 text-yellow-500" />
+            <Clock className="w-5 h-5 shrink-0 text-yellow-500" />
             <span className="text-sm text-gray-600 dark:text-gray-400">In Progress</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {jobsByStatus['in-progress']}
+            {inProgressTotal}
           </p>
         </button>
 
@@ -202,11 +193,11 @@ export default function MyJobsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <Clock className="w-5 h-5 text-blue-500" />
+            <Clock className="w-5 h-5 shrink-0 text-blue-500" />
             <span className="text-sm text-gray-600 dark:text-gray-400">Scheduled</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {jobsByStatus.scheduled}
+            {scheduledTotal}
           </p>
         </button>
 
@@ -222,11 +213,11 @@ export default function MyJobsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <AlertTriangle className="w-5 h-5 text-gray-500" />
+            <AlertTriangle className="w-5 h-5 shrink-0 text-gray-500" />
             <span className="text-sm text-gray-600 dark:text-gray-400">Pending</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {jobsByStatus.pending}
+            {pendingTotal}
           </p>
         </button>
 
@@ -242,11 +233,11 @@ export default function MyJobsPage() {
           }`}
         >
           <div className="flex items-center gap-2 mb-2">
-            <CheckCircle className="w-5 h-5 text-green-500" />
+            <CheckCircle className="w-5 h-5 shrink-0 text-green-500" />
             <span className="text-sm text-gray-600 dark:text-gray-400">Completed</span>
           </div>
           <p className="text-2xl font-bold text-gray-900 dark:text-gray-100">
-            {jobsByStatus.completed}
+            {completedTotal}
           </p>
         </button>
       </div>
@@ -255,8 +246,8 @@ export default function MyJobsPage() {
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-600 dark:text-gray-400">Priority:</label>
-            <select
+            <label htmlFor="services-my-jobs-priority" className="text-sm text-gray-600 dark:text-gray-400">Priority:</label>
+            <select id="services-my-jobs-priority"
               value={selectedPriority}
               onChange={(e) => {
                 setSelectedPriority(e.target.value as ServicePriority | '');
@@ -276,7 +267,7 @@ export default function MyJobsPage() {
           {(selectedStatus || selectedPriority) && (
             <button
               onClick={handleResetFilters}
-              className="text-sm text-blue-600 dark:text-blue-400 hover:underline"
+              className="min-h-9 text-sm font-medium text-black dark:text-gray-100 underline"
             >
               Clear Filters
             </button>
@@ -331,8 +322,8 @@ export default function MyJobsPage() {
                   <p className="text-sm text-gray-500 line-clamp-2">{job.description}</p>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
+                <div className="flex items-center justify-between md:justify-end gap-4">
+                  <div className="md:text-right">
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {formatCurrency(job.totalAmount)}
                     </p>

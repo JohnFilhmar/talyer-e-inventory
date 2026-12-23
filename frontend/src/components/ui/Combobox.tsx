@@ -25,6 +25,8 @@ interface ComboboxProps {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  /** Name for screen readers when no visible `label` is shown. */
+  ariaLabel?: string;
   placeholder?: string;
   /** Text for the row that clears the selection. Omit to make the field required. */
   emptyOptionLabel?: string;
@@ -59,6 +61,7 @@ export const Combobox: React.FC<ComboboxProps> = ({
   value,
   onChange,
   label,
+  ariaLabel,
   placeholder = 'Search...',
   emptyOptionLabel,
   disabled = false,
@@ -219,6 +222,7 @@ export const Combobox: React.FC<ComboboxProps> = ({
           id={inputId}
           type="text"
           role="combobox"
+          aria-label={label ? undefined : (ariaLabel ?? placeholder)}
           aria-expanded={isOpen}
           aria-controls={listboxId}
           aria-autocomplete="list"
@@ -234,10 +238,10 @@ export const Combobox: React.FC<ComboboxProps> = ({
           }}
           onFocus={open}
           onKeyDown={handleKeyDown}
-          className="w-full pl-3 pr-16 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent disabled:opacity-50"
+          className="w-full pl-3 pr-20 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent disabled:opacity-50"
         />
 
-        <div className="absolute inset-y-0 right-0 flex items-center gap-0.5 pr-2">
+        <div className="absolute inset-y-0 right-0 flex items-center pr-1">
           {selected && !disabled && !isLoading && (
             <button
               type="button"
@@ -245,8 +249,8 @@ export const Combobox: React.FC<ComboboxProps> = ({
                 onChange('');
                 close();
               }}
-              className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
-              aria-label={`Clear ${label ?? 'selection'}`}
+              className="p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
+              aria-label={`Clear ${label ?? ariaLabel ?? 'selection'}`}
             >
               <X className="w-4 h-4" />
             </button>
@@ -256,7 +260,7 @@ export const Combobox: React.FC<ComboboxProps> = ({
             tabIndex={-1}
             onClick={() => (isOpen ? close() : inputRef.current?.focus())}
             disabled={disabled || isLoading}
-            className="p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-50"
+            className="p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 disabled:opacity-50"
             aria-label={isOpen ? 'Close options' : 'Open options'}
           >
             <ChevronDown className="w-4 h-4" />

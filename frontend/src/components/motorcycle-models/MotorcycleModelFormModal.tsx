@@ -129,7 +129,9 @@ export const MotorcycleModelFormModal: React.FC<MotorcycleModelFormModalProps> =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 overflow-y-auto">
       {/* Backdrop */}
       <div className="fixed inset-0 bg-black/50" onClick={onClose} />
 
@@ -143,7 +145,7 @@ export const MotorcycleModelFormModal: React.FC<MotorcycleModelFormModalProps> =
             </h2>
             <button
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+              className="-mr-2 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
               aria-label="Close"
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -191,7 +193,7 @@ export const MotorcycleModelFormModal: React.FC<MotorcycleModelFormModalProps> =
 
             {/* Year range */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <label htmlFor="motorcycle-model-form-modal-year-range" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 Year Range (Optional)
               </label>
               <div className="grid grid-cols-2 gap-4">
@@ -199,7 +201,7 @@ export const MotorcycleModelFormModal: React.FC<MotorcycleModelFormModalProps> =
                   name="yearFrom"
                   control={control}
                   render={({ field }) => (
-                    <Input
+                    <Input id="motorcycle-model-form-modal-year-range"
                       type="number"
                       placeholder="From (e.g., 2018)"
                       error={errors.yearFrom?.message}
@@ -216,6 +218,7 @@ export const MotorcycleModelFormModal: React.FC<MotorcycleModelFormModalProps> =
                   render={({ field }) => (
                     <Input
                       type="number"
+                      aria-label="Last year made"
                       placeholder="To (e.g., 2023)"
                       error={errors.yearTo?.message}
                       value={field.value ?? ''}
@@ -233,10 +236,10 @@ export const MotorcycleModelFormModal: React.FC<MotorcycleModelFormModalProps> =
 
             {/* Description */}
             <div className="mb-6">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="motorcycle-model-form-modal-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Description (Optional)
               </label>
-              <textarea
+              <textarea id="motorcycle-model-form-modal-description"
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent resize-none"
                 rows={3}
                 placeholder="Notes about this motorcycle, e.g. variant or engine code..."

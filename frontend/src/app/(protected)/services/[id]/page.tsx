@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useServiceOrder } from '@/hooks/useServices';
 import { Button } from '@/components/ui/Button';
+import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/Spinner';
@@ -166,6 +167,8 @@ export default function ServiceDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orderId = params.id as string;
+  // The server lets a mechanic change a job's status and parts, not its payment or mechanic.
+  const isMechanic = useAuth().user?.role === 'mechanic';
 
   // Modal states
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -191,14 +194,14 @@ export default function ServiceDetailPage() {
   // Check if payment can be updated
   const canUpdatePayment = useMemo(() => {
     if (!order) return false;
-    return order.status !== 'cancelled';
-  }, [order]);
+    return !isMechanic && order.status !== 'cancelled';
+  }, [order, isMechanic]);
 
   // Check if mechanic can be assigned
   const canAssignMechanic = useMemo(() => {
     if (!order) return false;
-    return order.status !== 'completed' && order.status !== 'cancelled';
-  }, [order]);
+    return !isMechanic && order.status !== 'completed' && order.status !== 'cancelled';
+  }, [order, isMechanic]);
 
   if (isLoading) {
     return (
@@ -243,7 +246,7 @@ export default function ServiceDetailPage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => router.push('/services')}
+            onClick={() => router.push(isMechanic ? '/services/my-jobs' : '/services')}
           >
             <ArrowLeft className="w-4 h-4 mr-1" />
             Back
@@ -263,7 +266,7 @@ export default function ServiceDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" onClick={() => refetch()}>
             <RefreshCw className="w-4 h-4 mr-2" />
             Refresh
@@ -281,23 +284,26 @@ export default function ServiceDetailPage() {
         {/* Left Column - Main Info */}
         <div className="lg:col-span-2 space-y-6">
           {/* Status Cards */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
             {/* Service Status */}
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-              <div className="flex items-center justify-between mb-2">
+              <div className="mb-2">
                 <span className="text-sm text-gray-500 dark:text-gray-400">Status</span>
-                {canUpdateStatus && (
-                  <button
-                    onClick={() => setShowStatusModal(true)}
-                    className="text-xs text-blue-600 hover:text-blue-700"
-                  >
-                    Update
-                  </button>
-                )}
               </div>
               <Badge variant={getStatusVariant(order.status)} size="lg">
                 {getStatusLabel(order.status)}
               </Badge>
+              {canUpdateStatus && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  fullWidth
+                  className="mt-3"
+                  onClick={() => setShowStatusModal(true)}
+                >
+                  Update Status
+                </Button>
+              )}
             </div>
 
             {/* Priority */}
@@ -310,42 +316,48 @@ export default function ServiceDetailPage() {
 
             {/* Assigned Mechanic */}
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-              <div className="flex items-center justify-between mb-2">
+              <div className="mb-2">
                 <span className="text-sm text-gray-500 dark:text-gray-400">Mechanic</span>
-                {canAssignMechanic && (
-                  <button
-                    onClick={() => setShowAssignModal(true)}
-                    className="text-xs text-blue-600 hover:text-blue-700"
-                  >
-                    {isPopulatedServiceUser(order.assignedTo) ? 'Change' : 'Assign'}
-                  </button>
-                )}
               </div>
               {isPopulatedServiceUser(order.assignedTo) ? (
                 <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                  {order.assignedTo.firstName} {order.assignedTo.lastName}
+                  {order.assignedTo.name}
                 </span>
               ) : (
                 <span className="text-sm text-gray-400">Unassigned</span>
+              )}
+              {canAssignMechanic && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  className="mt-3"
+                  onClick={() => setShowAssignModal(true)}
+                >
+                  {isPopulatedServiceUser(order.assignedTo) ? 'Change Mechanic' : 'Assign Mechanic'}
+                </Button>
               )}
             </div>
 
             {/* Payment Status */}
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-              <div className="flex items-center justify-between mb-2">
+              <div className="mb-2">
                 <span className="text-sm text-gray-500 dark:text-gray-400">Payment</span>
-                {canUpdatePayment && (
-                  <button
-                    onClick={() => setShowPaymentModal(true)}
-                    className="text-xs text-blue-600 hover:text-blue-700"
-                  >
-                    Update
-                  </button>
-                )}
               </div>
               <Badge variant={getPaymentStatusVariant(order.payment.status)} size="lg">
                 {getPaymentStatusLabel(order.payment.status)}
               </Badge>
+              {canUpdatePayment && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  fullWidth
+                  className="mt-3"
+                  onClick={() => setShowPaymentModal(true)}
+                >
+                  Update Payment
+                </Button>
+              )}
             </div>
           </div>
 
@@ -383,16 +395,13 @@ export default function ServiceDetailPage() {
           <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700">
             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
-                <Package className="w-5 h-5 text-gray-400" />
+                <Package className="w-5 h-5 shrink-0 text-gray-400" />
                 Parts Used ({order.partsUsed.length})
               </h3>
               {canUpdateParts && (
-                <button
-                  onClick={() => setShowPartsModal(true)}
-                  className="text-sm text-blue-600 hover:text-blue-700 flex items-center gap-1"
-                >
+                <Button variant="outline" size="sm" onClick={() => setShowPartsModal(true)}>
                   Manage Parts
-                </button>
+                </Button>
               )}
             </div>
             {order.partsUsed.length === 0 ? (
@@ -400,19 +409,16 @@ export default function ServiceDetailPage() {
                 <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
                 <p>No parts added yet</p>
                 {canUpdateParts && (
-                  <button
-                    onClick={() => setShowPartsModal(true)}
-                    className="mt-2 text-blue-600 hover:text-blue-700 text-sm"
-                  >
+                  <Button size="sm" className="mt-2" onClick={() => setShowPartsModal(true)}>
                     Add Parts
-                  </button>
+                  </Button>
                 )}
               </div>
             ) : (
               <div className="divide-y divide-gray-200 dark:divide-gray-700">
                 {order.partsUsed.map((part, index) => (
-                  <div key={index} className="p-4 flex items-center justify-between">
-                    <div>
+                  <div key={index} className="p-4 flex items-center justify-between gap-3">
+                    <div className="min-w-0 wrap-anywhere">
                       <p className="font-medium text-gray-900 dark:text-gray-100">
                         {part.name}
                       </p>
@@ -438,18 +444,18 @@ export default function ServiceDetailPage() {
               Customer Information
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-3">
-                <User className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <User className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Name</p>
                   <p className="font-medium text-gray-900 dark:text-gray-100">
                     {order.customer?.name || 'Unknown Customer'}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Phone className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Phone className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Phone</p>
                   <p className="font-medium text-gray-900 dark:text-gray-100">
                     {order.customer?.phone || 'N/A'}
@@ -457,9 +463,9 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
               {order.customer?.email && (
-                <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <Mail className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Email</p>
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {order.customer.email}
@@ -468,9 +474,9 @@ export default function ServiceDetailPage() {
                 </div>
               )}
               {order.customer?.address && (
-                <div className="flex items-center gap-3">
-                  <MapPin className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Address</p>
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {order.customer.address}
@@ -587,13 +593,10 @@ export default function ServiceDetailPage() {
                 Payment Details
               </h3>
               {canUpdatePayment && (
-                <button
-                  onClick={() => setShowPaymentModal(true)}
-                  className="text-sm text-blue-600 hover:text-blue-700"
-                >
-                  <CreditCard className="w-4 h-4 inline mr-1" />
+                <Button variant="outline" size="sm" onClick={() => setShowPaymentModal(true)}>
+                  <CreditCard className="w-4 h-4 mr-1" />
                   Update
-                </button>
+                </Button>
               )}
             </div>
             <div className="space-y-3">
@@ -635,9 +638,9 @@ export default function ServiceDetailPage() {
               Timeline
             </h3>
             <div className="space-y-4">
-              <div className="flex items-center gap-3">
-                <Calendar className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Calendar className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Created</p>
                   <p className="text-gray-900 dark:text-gray-100">
                     {formatDate(order.createdAt)}
@@ -645,9 +648,9 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
               {order.scheduledAt && (
-                <div className="flex items-center gap-3">
-                  <Calendar className="w-5 h-5 text-blue-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <Calendar className="mt-0.5 w-5 h-5 shrink-0 text-blue-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Scheduled</p>
                     <p className="text-gray-900 dark:text-gray-100">
                       {formatDate(order.scheduledAt)}
@@ -656,9 +659,9 @@ export default function ServiceDetailPage() {
                 </div>
               )}
               {order.startedAt && (
-                <div className="flex items-center gap-3">
-                  <Calendar className="w-5 h-5 text-yellow-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <Calendar className="mt-0.5 w-5 h-5 shrink-0 text-yellow-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Started</p>
                     <p className="text-gray-900 dark:text-gray-100">
                       {formatDate(order.startedAt)}
@@ -667,9 +670,9 @@ export default function ServiceDetailPage() {
                 </div>
               )}
               {order.completedAt && (
-                <div className="flex items-center gap-3">
-                  <Calendar className="w-5 h-5 text-green-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <Calendar className="mt-0.5 w-5 h-5 shrink-0 text-green-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Completed</p>
                     <p className="text-gray-900 dark:text-gray-100">
                       {formatDate(order.completedAt)}
@@ -686,18 +689,18 @@ export default function ServiceDetailPage() {
               Order Information
             </h3>
             <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Hash className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Hash className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Job Number</p>
                   <p className="font-mono font-medium text-gray-900 dark:text-gray-100">
                     {order.jobNumber}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Building className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Building className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Branch</p>
                   <p className="font-medium text-gray-900 dark:text-gray-100">
                     {isPopulatedServiceBranch(order.branch) ? order.branch.name : '-'}
@@ -705,12 +708,12 @@ export default function ServiceDetailPage() {
                 </div>
               </div>
               {isPopulatedServiceUser(order.createdBy) && (
-                <div className="flex items-center gap-3">
-                  <User className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <User className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Created By</p>
                     <p className="text-gray-900 dark:text-gray-100">
-                      {order.createdBy.firstName} {order.createdBy.lastName}
+                      {order.createdBy.name}
                     </p>
                   </div>
                 </div>
@@ -721,29 +724,37 @@ export default function ServiceDetailPage() {
       </div>
 
       {/* Modals */}
-      <AssignMechanicModal
-        isOpen={showAssignModal}
-        onClose={() => setShowAssignModal(false)}
-        order={order}
-      />
+      {showAssignModal && (
+        <AssignMechanicModal
+          isOpen
+          onClose={() => setShowAssignModal(false)}
+          order={order}
+        />
+      )}
 
-      <UpdateServiceStatusModal
-        isOpen={showStatusModal}
-        onClose={() => setShowStatusModal(false)}
-        order={order}
-      />
+      {showStatusModal && (
+        <UpdateServiceStatusModal
+          isOpen
+          onClose={() => setShowStatusModal(false)}
+          order={order}
+        />
+      )}
 
-      <UpdatePartsModal
-        isOpen={showPartsModal}
-        onClose={() => setShowPartsModal(false)}
-        order={order}
-      />
+      {showPartsModal && (
+        <UpdatePartsModal
+          isOpen
+          onClose={() => setShowPartsModal(false)}
+          order={order}
+        />
+      )}
 
-      <UpdateServicePaymentModal
-        isOpen={showPaymentModal}
-        onClose={() => setShowPaymentModal(false)}
-        order={order}
-      />
+      {showPaymentModal && (
+        <UpdateServicePaymentModal
+          isOpen
+          onClose={() => setShowPaymentModal(false)}
+          order={order}
+        />
+      )}
     </div>
   );
 }

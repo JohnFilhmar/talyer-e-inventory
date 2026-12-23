@@ -79,13 +79,14 @@ export const ProductAttributeFilters: React.FC<ProductAttributeFiltersProps> = (
           value={values.category}
           onChange={(next) => onChange('category', next)}
           isLoading={categoriesLoading}
+          ariaLabel="Category"
           placeholder="All categories"
           emptyOptionLabel="All categories"
         />
       </div>
 
       <div>
-        <Input placeholder="Brand" value={values.brand} onChange={(e) => onChange('brand', e.target.value)} />
+        <Input aria-label="Brand" placeholder="Brand" value={values.brand} onChange={(e) => onChange('brand', e.target.value)} />
       </div>
 
       {/* Multi-select: products fitting ANY picked motorcycle are shown, since a
@@ -115,10 +116,10 @@ export const ProductAttributeFilters: React.FC<ProductAttributeFiltersProps> = (
                   <button
                     type="button"
                     onClick={() => handleMotorcycleRemove(id)}
-                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                    className="-my-1 -mr-1 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
                     aria-label={`Remove ${text} filter`}
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-4 h-4" />
                   </button>
                 </span>
               );
@@ -130,6 +131,7 @@ export const ProductAttributeFilters: React.FC<ProductAttributeFiltersProps> = (
       <div className="flex items-center gap-2">
         <Input
           type="number"
+          aria-label="Lowest price"
           placeholder="Min price"
           value={values.minPrice}
           onChange={(e) => onChange('minPrice', e.target.value)}
@@ -138,6 +140,7 @@ export const ProductAttributeFilters: React.FC<ProductAttributeFiltersProps> = (
         <span className="text-gray-400">-</span>
         <Input
           type="number"
+          aria-label="Highest price"
           placeholder="Max price"
           value={values.maxPrice}
           onChange={(e) => onChange('maxPrice', e.target.value)}

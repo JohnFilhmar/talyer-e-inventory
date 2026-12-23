@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { useUpdateOrderStatus } from '@/hooks/useSales';
 import {
@@ -32,7 +32,6 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
   order,
 }) => {
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | ''>('');
-  const [notes, setNotes] = useState('');
 
   const updateStatusMutation = useUpdateOrderStatus();
 
@@ -56,17 +55,14 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
 
       // Reset and close
       setSelectedStatus('');
-      setNotes('');
       onClose();
-    } catch (error) {
-      // Error handled by mutation's onError
-      console.error('Failed to update status:', error);
+    } catch {
+      // Shown from the mutation error in the form.
     }
   };
 
   const handleClose = () => {
     setSelectedStatus('');
-    setNotes('');
     updateStatusMutation.reset();
     onClose();
   };
@@ -74,30 +70,7 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 transition-opacity"
-        onClick={handleClose}
-      />
-
-      {/* Modal */}
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-md transform rounded-lg bg-white dark:bg-gray-900 shadow-xl transition-all">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 p-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              Update Order Status
-            </h2>
-            <button
-              onClick={handleClose}
-              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Content */}
+    <Modal isOpen={isOpen} onClose={handleClose} title="Update Order Status" showCloseButton>
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
             {updateStatusMutation.error && (
               <Alert variant="error">{apiErrorMessage(updateStatusMutation.error, 'The status was not changed.')}</Alert>
@@ -105,9 +78,9 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
 
             {/* Current Status */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Current Status
-              </label>
+              </p>
               <div className="flex items-center gap-2">
                 <span
                   className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getOrderStatusColor(order.status)}`}
@@ -122,9 +95,9 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
 
             {/* New Status Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                 New Status
-              </label>
+              </p>
               {availableOptions.length > 0 ? (
                 <div className="grid grid-cols-2 gap-2">
                   {availableOptions.map((option) => (
@@ -132,9 +105,9 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
                       key={option.value}
                       type="button"
                       onClick={() => setSelectedStatus(option.value)}
-                      className={`px-3 py-2 rounded-lg border text-sm font-medium transition-colors ${
+                      className={`min-h-12 px-3 py-2 rounded-lg border text-base font-medium ${
                         selectedStatus === option.value
-                          ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400'
+                          ? 'border-black bg-yellow-400 text-black'
                           : 'border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800'
                       }`}
                     >
@@ -147,24 +120,6 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
                   No status transitions available from current status.
                 </p>
               )}
-            </div>
-
-            {/* Notes (optional) */}
-            <div>
-              <label
-                htmlFor="status-notes"
-                className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
-              >
-                Notes (optional)
-              </label>
-              <textarea
-                id="status-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                placeholder="Add notes about this status change..."
-              />
             </div>
 
             {/* Warning for cancelled status */}
@@ -201,9 +156,7 @@ export const UpdateStatusModal: React.FC<UpdateStatusModalProps> = ({
               </Button>
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

@@ -203,7 +203,7 @@ export const ProductBranchStock: React.FC<ProductBranchStockProps> = ({ productI
                     <div>
                       <span className="text-gray-500 dark:text-gray-400">Reserved:</span> {row.reservedQuantity}
                     </div>
-                    <div>
+                    <div className="col-span-2">
                       <span className="text-gray-500 dark:text-gray-400">Price:</span> <EditablePrice stockId={row._id} price={row.sellingPrice} label={`this product at ${branchName(row)}`} canEdit />
                     </div>
                   </div>

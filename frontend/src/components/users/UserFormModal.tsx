@@ -157,7 +157,9 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto">
       {/* Overlay */}
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
 
@@ -168,7 +170,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
           <h2 className="text-xl font-bold text-black">
             {isEditing ? 'Edit User' : 'Add User'}
           </h2>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 text-gray-500 hover:text-black hover:bg-gray-100 rounded-md transition-colors"
           >
@@ -226,10 +228,10 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
 
             {/* Role Selection */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="user-form-modal-role" className="block text-sm font-medium text-gray-700 mb-1">
                 Role
               </label>
-              <select
+              <select id="user-form-modal-role"
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                 {...register('role')}
               >
@@ -247,7 +249,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
             {/* Branch Selection - only shown for roles that require it */}
             {showBranchField && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="user-form-modal-branch" className="block text-sm font-medium text-gray-700 mb-1">
                   Branch <span className="text-red-500">*</span>
                 </label>
                 {branchesLoading ? (
@@ -256,7 +258,7 @@ export const UserFormModal: React.FC<UserFormModalProps> = ({
                     <span className="text-sm text-gray-500">Loading branches...</span>
                   </div>
                 ) : (
-                  <select
+                  <select id="user-form-modal-branch"
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                     {...register('branch')}
                   >

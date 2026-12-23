@@ -57,7 +57,10 @@ export const userService = {
    * This is used for the manager dropdown in branch forms
    */
   async getManagers(): Promise<ManagerListResponse> {
-    const { data } = await apiClient.get<ApiResponse<AuthUser[]>>('/users');
+    // ponytail: first 100 active users, the server's page cap; read every page if the shop outgrows it.
+    const { data } = await apiClient.get<ApiResponse<AuthUser[]>>('/users', {
+      params: { isActive: 'true', limit: 100 },
+    });
 
     if (!data.success) {
       throw new Error(data.message ?? 'Failed to fetch users');

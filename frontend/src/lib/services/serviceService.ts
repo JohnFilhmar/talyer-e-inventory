@@ -275,20 +275,17 @@ export const serviceService = {
   },
 
   /**
-   * Get all mechanics (users with role 'mechanic')
-   * Fetched globally and filtered client-side
+   * Active mechanics a job can be assigned to: every branch for an admin, their
+   * own branch for a salesperson.
    */
   async getMechanics(): Promise<User[]> {
-    const { data } = await apiClient.get<ApiResponse<User[]>>('/users');
+    const { data } = await apiClient.get<ApiResponse<User[]>>('/services/mechanics');
 
     if (!data.success) {
-      throw new Error(data.message ?? 'Failed to fetch users');
+      throw new Error(data.message ?? 'Failed to fetch mechanics');
     }
 
-    // Filter to only mechanics who are active
-    return (data.data ?? []).filter(
-      (user) => user.role === 'mechanic' && user.isActive
-    );
+    return data.data ?? [];
   },
 };
 

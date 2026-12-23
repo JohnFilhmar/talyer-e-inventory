@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useMemo, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Package, ChevronLeft, ChevronRight, ScanLine } from 'lucide-react';
+import { Plus, Package, ScanLine } from 'lucide-react';
 import { QuickScanModal } from '@/components/products/QuickScanModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useProducts, useDeleteProduct, useRestoreProduct } from '@/hooks/useProducts';
@@ -10,6 +10,7 @@ import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
 import { ProductGrid, ProductFilters, DeleteProductModal } from '@/components/products';
 import { Button } from '@/components/ui/Button';
+import { Pagination } from '@/components/ui/Pagination';
 import { Alert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/Spinner';
 import type { Product, ProductListParams } from '@/types/product';
@@ -240,7 +241,7 @@ function ProductsPageContent() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto sm:px-4 sm:py-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
@@ -286,65 +287,7 @@ function ProductsPageContent() {
 
       {/* Pagination */}
       {pagination && pagination.pages > 1 && (
-        <div className="flex items-center justify-between mb-8 pb-6 border-b border-gray-200 dark:border-gray-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
-            {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
-            {pagination.total} results
-          </p>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handlePageChange(pagination.page - 1)}
-              disabled={pagination.page <= 1}
-            >
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              Previous
-            </Button>
-
-            {/* Page numbers */}
-            <div className="hidden sm:flex items-center gap-1">
-              {getPageNumbers(pagination.page, pagination.pages).map((page, index) => (
-                page === '...' ? (
-                  <span key={`ellipsis-${index}`} className="px-2 text-gray-400">
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page as number)}
-                    className={`
-                      w-8 h-8 rounded-md text-sm font-medium transition-colors
-                      ${pagination.page === page
-                        ? 'bg-yellow-500 text-white'
-                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                      }
-                    `}
-                  >
-                    {page}
-                  </button>
-                )
-              ))}
-            </div>
-
-            {/* Mobile page indicator */}
-            <span className="sm:hidden text-sm text-gray-600 dark:text-gray-300">
-              Page {pagination.page} of {pagination.pages}
-            </span>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handlePageChange(pagination.page + 1)}
-              disabled={pagination.page >= pagination.pages}
-            >
-              Next
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </div>
-        </div>
+        <Pagination {...pagination} onPageChange={handlePageChange} className="mb-8 pb-6 border-b border-gray-200 dark:border-gray-700" />
       )}
 
       {restoreMutation.error && (
@@ -379,65 +322,7 @@ function ProductsPageContent() {
 
       {/* Pagination */}
       {pagination && pagination.pages > 1 && (
-        <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            Showing {((pagination.page - 1) * pagination.limit) + 1} to{' '}
-            {Math.min(pagination.page * pagination.limit, pagination.total)} of{' '}
-            {pagination.total} results
-          </p>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handlePageChange(pagination.page - 1)}
-              disabled={pagination.page <= 1}
-            >
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              Previous
-            </Button>
-
-            {/* Page numbers */}
-            <div className="hidden sm:flex items-center gap-1">
-              {getPageNumbers(pagination.page, pagination.pages).map((page, index) => (
-                page === '...' ? (
-                  <span key={`ellipsis-${index}`} className="px-2 text-gray-400">
-                    ...
-                  </span>
-                ) : (
-                  <button
-                    key={page}
-                    onClick={() => handlePageChange(page as number)}
-                    className={`
-                      w-8 h-8 rounded-md text-sm font-medium transition-colors
-                      ${pagination.page === page
-                        ? 'bg-yellow-500 text-white'
-                        : 'text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'
-                      }
-                    `}
-                  >
-                    {page}
-                  </button>
-                )
-              ))}
-            </div>
-
-            {/* Mobile page indicator */}
-            <span className="sm:hidden text-sm text-gray-600 dark:text-gray-300">
-              Page {pagination.page} of {pagination.pages}
-            </span>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => handlePageChange(pagination.page + 1)}
-              disabled={pagination.page >= pagination.pages}
-            >
-              Next
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
-          </div>
-        </div>
+        <Pagination {...pagination} onPageChange={handlePageChange} className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700" />
       )}
 
       {/* Delete Confirmation Modal */}
@@ -451,41 +336,4 @@ function ProductsPageContent() {
       />
     </div>
   );
-}
-
-/**
- * Generate page numbers with ellipsis for pagination
- */
-function getPageNumbers(current: number, total: number): (number | string)[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1);
-  }
-
-  const pages: (number | string)[] = [];
-
-  // Always show first page
-  pages.push(1);
-
-  if (current > 3) {
-    pages.push('...');
-  }
-
-  // Show pages around current
-  const start = Math.max(2, current - 1);
-  const end = Math.min(total - 1, current + 1);
-
-  for (let i = start; i <= end; i++) {
-    pages.push(i);
-  }
-
-  if (current < total - 2) {
-    pages.push('...');
-  }
-
-  // Always show last page
-  if (total > 1) {
-    pages.push(total);
-  }
-
-  return pages;
 }

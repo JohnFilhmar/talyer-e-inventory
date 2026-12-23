@@ -1,17 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
-import { X, Search, Plus, Minus, Trash2, Package } from 'lucide-react';
+import React, { useCallback, useMemo, useState } from 'react';
+import { Minus, Package, Plus, Trash2 } from 'lucide-react';
+import { ProductPicker, QuantityInput } from '@/components/sales';
+import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { Spinner } from '@/components/ui/Spinner';
+import { Modal } from '@/components/ui/Modal';
 import { useUpdateParts } from '@/hooks/useServices';
-import { useProductSearch } from '@/hooks/useProducts';
+import { useStockByBranch } from '@/hooks/useStock';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
+import { buildPickerItems, type PickerItem } from '@/lib/sales/pickerItems';
 import {
-  ServiceOrder,
-  PartUsed,
+  formatCurrency,
   isPopulatedPartProduct,
+  isPopulatedServiceBranch,
+  type PartUsed,
+  type ServiceOrder,
 } from '@/types/service';
-import type { ProductSearchResult } from '@/types/product';
 
 interface UpdatePartsModalProps {
   isOpen: boolean;
@@ -27,388 +32,174 @@ interface PartEntry {
   unitPrice: number;
 }
 
-/**
- * Format currency in Philippine Peso
- */
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('en-PH', {
-    style: 'currency',
-    currency: 'PHP',
-  }).format(amount);
-}
+const toEntry = (part: PartUsed): PartEntry => ({
+  productId: isPopulatedPartProduct(part.product) ? part.product._id : part.product,
+  sku: part.sku,
+  name: part.name,
+  quantity: part.quantity,
+  unitPrice: part.unitPrice,
+});
 
 /**
- * Convert existing parts to PartEntry format
- */
-function partsToEntries(parts: PartUsed[]): PartEntry[] {
-  return parts.map((part) => ({
-    productId: isPopulatedPartProduct(part.product) ? part.product._id : (part.product as string),
-    sku: part.sku,
-    name: part.name,
-    quantity: part.quantity,
-    unitPrice: part.unitPrice,
-  }));
-}
-
-/**
- * UpdatePartsModal component
+ * Add, remove and count the parts used on a service job.
  *
- * Modal for managing parts used in a service order.
- * Supports adding new parts, adjusting quantities, and removing parts.
- * Shows stock availability and calculates totals.
+ * Offers what the job's branch has in stock at that branch's price, because the
+ * server charges the branch price for every line when the parts are saved. The
+ * catalog price shown here before could differ from what the job was billed.
+ * Mount it when it opens, so it always starts from the job's saved parts.
  */
-export const UpdatePartsModal: React.FC<UpdatePartsModalProps> = ({
-  isOpen,
-  onClose,
-  order,
-}) => {
-  // Track the order key to detect when we need to reinitialize
-  const orderKey = `${order._id}-${order.partsUsed.length}`;
-  const [lastOrderKey, setLastOrderKey] = useState(orderKey);
-  
-  // Initialize parts from order - reinitialize when order changes
-  const [parts, setParts] = useState<PartEntry[]>(() => partsToEntries(order.partsUsed));
-  const [productSearch, setProductSearch] = useState('');
-  const [showSearchDropdown, setShowSearchDropdown] = useState(false);
+export const UpdatePartsModal: React.FC<UpdatePartsModalProps> = ({ isOpen, onClose, order }) => {
+  const [parts, setParts] = useState<PartEntry[]>(() => order.partsUsed.map(toEntry));
+  const updateParts = useUpdateParts();
 
-  // Reinitialize when order changes (declarative pattern)
-  if (isOpen && lastOrderKey !== orderKey) {
-    setLastOrderKey(orderKey);
-    setParts(partsToEntries(order.partsUsed));
-  }
+  const branchId = isPopulatedServiceBranch(order.branch) ? order.branch._id : order.branch;
+  const { data: branchStock, isLoading, error: stockError } = useStockByBranch(branchId);
+  const items = useMemo(() => buildPickerItems(branchStock, undefined, false), [branchStock]);
+  const itemOf = useCallback((productId: string) => items.find((item) => item.product._id === productId), [items]);
 
-  const updatePartsMutation = useUpdateParts();
-  const { data: searchResults, isLoading: searchLoading } = useProductSearch(
-    productSearch,
-    10
+  const priceOf = (part: PartEntry) => itemOf(part.productId)?.sellingPrice ?? part.unitPrice;
+  const partsTotal = parts.reduce((sum, part) => sum + part.quantity * priceOf(part), 0);
+
+  const quantityOf = useCallback(
+    (productId: string) => parts.find((part) => part.productId === productId)?.quantity ?? 0,
+    [parts]
   );
 
-  // Calculate totals
-  const totalPartsAmount = parts.reduce(
-    (sum, part) => sum + part.quantity * part.unitPrice,
-    0
-  );
+  const setQuantity = (productId: string, quantity: number) =>
+    setParts((current) =>
+      quantity < 1
+        ? current.filter((part) => part.productId !== productId)
+        : current.map((part) => (part.productId === productId ? { ...part, quantity } : part))
+    );
 
-  const handleAddPart = (product: ProductSearchResult) => {
-    // Check if part already exists
-    const existingIndex = parts.findIndex((p) => p.productId === product._id);
-    
-    if (existingIndex >= 0) {
-      // Increment quantity
-      const newParts = [...parts];
-      newParts[existingIndex].quantity += 1;
-      setParts(newParts);
-    } else {
-      // Add new part
-      setParts([
-        ...parts,
-        {
-          productId: product._id,
-          sku: product.sku,
-          name: product.name,
-          quantity: 1,
-          unitPrice: product.sellingPrice || 0,
-        },
-      ]);
-    }
-    
-    setProductSearch('');
-    setShowSearchDropdown(false);
+  const handleAdd = (item: PickerItem): string => {
+    const { _id: productId, name, sku } = item.product;
+    const quantity = quantityOf(productId);
+    if (quantity >= item.available) return `All ${item.available} available ${name} are already on this job.`;
+    if (quantity > 0) setQuantity(productId, quantity + 1);
+    else setParts((current) => [...current, { productId, sku, name, quantity: 1, unitPrice: item.sellingPrice }]);
+    return `${name}: ${quantity + 1} on this job.`;
   };
 
-  const handleQuantityChange = (index: number, delta: number) => {
-    const newParts = [...parts];
-    const newQuantity = newParts[index].quantity + delta;
-    
-    if (newQuantity <= 0) {
-      // Remove part
-      newParts.splice(index, 1);
-    } else {
-      newParts[index].quantity = newQuantity;
-    }
-    
-    setParts(newParts);
-  };
-
-  const handleQuantityInput = (index: number, value: string) => {
-    const quantity = parseInt(value, 10);
-    if (isNaN(quantity) || quantity < 0) return;
-    
-    const newParts = [...parts];
-    if (quantity === 0) {
-      newParts.splice(index, 1);
-    } else {
-      newParts[index].quantity = quantity;
-    }
-    setParts(newParts);
-  };
-
-  const handleRemovePart = (index: number) => {
-    const newParts = [...parts];
-    newParts.splice(index, 1);
-    setParts(newParts);
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
     try {
-      await updatePartsMutation.mutateAsync({
+      await updateParts.mutateAsync({
         orderId: order._id,
-        payload: {
-          partsUsed: parts.map((part) => ({
-            product: part.productId,
-            quantity: part.quantity,
-          })),
-        },
+        payload: { partsUsed: parts.map(({ productId, quantity }) => ({ product: productId, quantity })) },
       });
-
       onClose();
-    } catch (error) {
-      console.error('Failed to update parts:', error);
+    } catch {
+      // Shown from updateParts.error below.
     }
   };
 
-  const handleClose = () => {
-    setParts(partsToEntries(order.partsUsed));
-    setProductSearch('');
-    setShowSearchDropdown(false);
-    onClose();
-  };
-
-  if (!isOpen) return null;
-
-  // Don't allow updates for completed or cancelled orders
-  const isUpdateLocked = order.status === 'completed' || order.status === 'cancelled';
+  const error = updateParts.error ?? stockError;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 transition-opacity"
-        onClick={handleClose}
-      />
+    <Modal isOpen={isOpen} onClose={onClose} title={`Parts for ${order.jobNumber}`} showCloseButton size="xl">
+      <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        {error && <Alert variant="error">{apiErrorMessage(error, 'The parts were not saved.')}</Alert>}
 
-      {/* Modal */}
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-2xl transform rounded-lg bg-white dark:bg-gray-900 shadow-xl transition-all">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 p-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                <Package className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-              </div>
-              <div>
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-                  Manage Parts Used
-                </h2>
-                <p className="text-sm text-gray-500">
-                  Job #{order.jobNumber}
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={handleClose}
-              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        <ProductPicker
+          items={items}
+          isLoading={isLoading}
+          quantityInCart={quantityOf}
+          onAdd={handleAdd}
+          onScan={(item) =>
+            quantityOf(item.product._id) > 0
+              ? `${item.product.name} is already on this job. Change its quantity below.`
+              : handleAdd(item)
+          }
+        />
+
+        {parts.length === 0 ? (
+          <div className="rounded-lg border border-dashed border-gray-300 py-8 text-center text-gray-500 dark:border-gray-600 dark:text-gray-400">
+            <Package className="mx-auto mb-2 h-8 w-8" />
+            <p>No parts added yet</p>
           </div>
-
-          {/* Content */}
-          <form onSubmit={handleSubmit} className="p-4 space-y-4">
-            {isUpdateLocked ? (
-              <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg p-3">
-                <p className="text-sm text-yellow-700 dark:text-yellow-400">
-                  Parts cannot be updated for {order.status} orders.
-                </p>
-              </div>
-            ) : (
-              <>
-                {/* Product Search */}
-                <div className="relative">
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                    Add Parts
-                  </label>
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
-                      type="text"
-                      value={productSearch}
-                      onChange={(e) => {
-                        setProductSearch(e.target.value);
-                        setShowSearchDropdown(true);
-                      }}
-                      onFocus={() => setShowSearchDropdown(true)}
-                      placeholder="Search products by name or SKU..."
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        ) : (
+          <ul className="divide-y divide-gray-200 rounded-lg border border-gray-200 dark:divide-gray-700 dark:border-gray-700">
+            {parts.map((part) => (
+              <li key={part.productId} className="space-y-2 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 wrap-anywhere">
+                    <p className="font-medium text-gray-900 dark:text-gray-100">{part.name}</p>
+                    <p className="text-sm text-gray-500">
+                      {part.sku} · {formatCurrency(priceOf(part))} each
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity(part.productId, 0)}
+                    aria-label={`Remove ${part.name}`}
+                    className="shrink-0 rounded p-2 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(part.productId, part.quantity - 1)}
+                      aria-label={`One less ${part.name}`}
+                      className="rounded border border-gray-300 p-2 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-800"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <QuantityInput
+                      value={part.quantity}
+                      max={Math.max(itemOf(part.productId)?.available ?? part.quantity, 1)}
+                      onChange={(quantity) => setQuantity(part.productId, quantity)}
+                      label={part.name}
                     />
+                    <button
+                      type="button"
+                      onClick={() => setQuantity(part.productId, part.quantity + 1)}
+                      disabled={part.quantity >= (itemOf(part.productId)?.available ?? 0)}
+                      aria-label={`One more ${part.name}`}
+                      className="rounded border border-gray-300 p-2 hover:bg-gray-100 disabled:opacity-40 dark:border-gray-600 dark:hover:bg-gray-800"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
                   </div>
-
-                  {/* Search Results Dropdown */}
-                  {showSearchDropdown && productSearch.length >= 2 && (
-                    <div className="absolute z-10 w-full mt-1 bg-white dark:bg-gray-900 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 max-h-48 overflow-auto">
-                      {searchLoading ? (
-                        <div className="p-4 text-center">
-                          <Spinner size="sm" />
-                          <span className="ml-2 text-gray-500">Searching...</span>
-                        </div>
-                      ) : searchResults && searchResults.length > 0 ? (
-                        searchResults.map((product) => (
-                          <button
-                            key={product._id}
-                            type="button"
-                            onClick={() => handleAddPart(product)}
-                            className="w-full px-4 py-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800 border-b border-gray-100 dark:border-gray-800 last:border-0"
-                          >
-                            <div className="flex items-center justify-between">
-                              <div>
-                                <p className="font-medium text-gray-900 dark:text-gray-100">
-                                  {product.name}
-                                </p>
-                                <p className="text-sm text-gray-500">
-                                  SKU: {product.sku}
-                                </p>
-                              </div>
-                              <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                {formatCurrency(product.sellingPrice || 0)}
-                              </span>
-                            </div>
-                          </button>
-                        ))
-                      ) : (
-                        <div className="p-4 text-center text-gray-500">
-                          No products found
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  <span className="font-medium text-gray-900 dark:text-gray-100">
+                    {formatCurrency(part.quantity * priceOf(part))}
+                  </span>
                 </div>
+              </li>
+            ))}
+          </ul>
+        )}
 
-                {/* Parts List */}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Parts ({parts.length})
-                  </label>
-                  {parts.length === 0 ? (
-                    <div className="text-center py-8 text-gray-500 dark:text-gray-400 border border-dashed border-gray-300 dark:border-gray-600 rounded-lg">
-                      <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p>No parts added yet</p>
-                      <p className="text-sm">Search and add parts above</p>
-                    </div>
-                  ) : (
-                    <div className="border border-gray-200 dark:border-gray-700 rounded-lg divide-y divide-gray-200 dark:divide-gray-700 max-h-64 overflow-y-auto">
-                      {parts.map((part, index) => (
-                        <div
-                          key={part.productId}
-                          className="flex items-center justify-between p-3 gap-3"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
-                              {part.name}
-                            </p>
-                            <p className="text-sm text-gray-500">
-                              SKU: {part.sku} • {formatCurrency(part.unitPrice)} each
-                            </p>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <div className="flex items-center border border-gray-200 dark:border-gray-700 rounded-lg">
-                              <button
-                                type="button"
-                                onClick={() => handleQuantityChange(index, -1)}
-                                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-l-lg"
-                              >
-                                <Minus className="w-4 h-4 text-gray-500" />
-                              </button>
-                              <input
-                                type="number"
-                                value={part.quantity}
-                                onChange={(e) => handleQuantityInput(index, e.target.value)}
-                                min={1}
-                                className="w-12 text-center text-sm py-1 border-x border-gray-200 dark:border-gray-700 bg-transparent text-gray-900 dark:text-gray-100"
-                              />
-                              <button
-                                type="button"
-                                onClick={() => handleQuantityChange(index, 1)}
-                                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-r-lg"
-                              >
-                                <Plus className="w-4 h-4 text-gray-500" />
-                              </button>
-                            </div>
-                            <span className="w-24 text-right font-medium text-gray-900 dark:text-gray-100">
-                              {formatCurrency(part.quantity * part.unitPrice)}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleRemovePart(index)}
-                              className="p-1.5 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+        <dl className="grid grid-cols-[1fr_auto] gap-y-1 rounded-lg bg-gray-50 p-3 text-sm text-gray-600 dark:bg-gray-800 dark:text-gray-400">
+          <dt>Parts</dt>
+          <dd className="text-right">{formatCurrency(partsTotal)}</dd>
+          <dt>Labor</dt>
+          <dd className="text-right">{formatCurrency(order.laborCost)}</dd>
+          {order.otherCharges > 0 && (
+            <>
+              <dt>Other charges</dt>
+              <dd className="text-right">{formatCurrency(order.otherCharges)}</dd>
+            </>
+          )}
+          <dt className="pt-1 text-base font-semibold text-gray-900 dark:text-gray-100">Total</dt>
+          <dd className="pt-1 text-right text-base font-bold text-gray-900 dark:text-gray-100">
+            {formatCurrency(partsTotal + order.laborCost + order.otherCharges)}
+          </dd>
+        </dl>
 
-                {/* Total */}
-                <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                      Total Parts Cost
-                    </span>
-                    <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                      {formatCurrency(totalPartsAmount)}
-                    </span>
-                  </div>
-                  {order.laborCost > 0 && (
-                    <div className="flex items-center justify-between mt-1 text-sm">
-                      <span className="text-gray-500">Labor Cost</span>
-                      <span className="text-gray-600 dark:text-gray-400">
-                        + {formatCurrency(order.laborCost)}
-                      </span>
-                    </div>
-                  )}
-                  {order.otherCharges > 0 && (
-                    <div className="flex items-center justify-between mt-1 text-sm">
-                      <span className="text-gray-500">Other Charges</span>
-                      <span className="text-gray-600 dark:text-gray-400">
-                        + {formatCurrency(order.otherCharges)}
-                      </span>
-                    </div>
-                  )}
-                  <div className="flex items-center justify-between mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
-                    <span className="font-medium text-gray-700 dark:text-gray-300">
-                      Estimated Total
-                    </span>
-                    <span className="text-lg font-bold text-blue-600 dark:text-blue-400">
-                      {formatCurrency(totalPartsAmount + order.laborCost + order.otherCharges)}
-                    </span>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Actions */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
-              <Button type="button" variant="secondary" onClick={handleClose}>
-                Cancel
-              </Button>
-              {!isUpdateLocked && (
-                <Button
-                  type="submit"
-                  disabled={updatePartsMutation.isPending}
-                  isLoading={updatePartsMutation.isPending}
-                >
-                  Update Parts
-                </Button>
-              )}
-            </div>
-          </form>
+        <div className="flex justify-end gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
+          <Button type="button" variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" isLoading={updateParts.isPending}>
+            Save Parts
+          </Button>
         </div>
-      </div>
-    </div>
+      </form>
+    </Modal>
   );
 };
 

@@ -11,7 +11,8 @@ import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMov
 import { USER_ROLES, PAGINATION, STOCK_TRANSFER_STATUS } from '../config/constants.js';
 import { resolveBranchScope, canAccessBranch } from '../utils/branchScope.js';
 import { rankedProductIds } from '../utils/productRelevance.js';
-import { asObjectId, asDate, asEnum } from '../utils/narrowing.js';
+import { asObjectId, asEnum } from '../utils/narrowing.js';
+import { createdAtRange } from '../utils/reportingPeriod.js';
 import { transactional } from '../utils/transaction.js';
 import { sendCompressedList } from '../utils/sendCompressed.js';
 import logger from '../utils/logger.js';
@@ -1353,15 +1354,8 @@ export const getMovements = asyncHandler(async (req, res) => {
     query.product = productId;
   }
 
-  if (startDate || endDate) {
-    query.createdAt = {};
-    if (startDate) {
-      query.createdAt.$gte = asDate(startDate);
-    }
-    if (endDate) {
-      query.createdAt.$lte = asDate(endDate);
-    }
-  }
+  const createdAt = createdAtRange(startDate, endDate);
+  if (createdAt) query.createdAt = createdAt;
 
   // Pagination
   const pageNum = parseInt(page);
@@ -1527,15 +1521,8 @@ export const getMovementsByBranch = asyncHandler(async (req, res) => {
     query.type = movementType;
   }
 
-  if (startDate || endDate) {
-    query.createdAt = {};
-    if (startDate) {
-      query.createdAt.$gte = asDate(startDate);
-    }
-    if (endDate) {
-      query.createdAt.$lte = asDate(endDate);
-    }
-  }
+  const createdAt = createdAtRange(startDate, endDate);
+  if (createdAt) query.createdAt = createdAt;
 
   // Pagination
   const pageNum = parseInt(page);
