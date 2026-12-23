@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Eye, FileText, ChevronUp, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -11,8 +12,10 @@ import {
   type OrderStatus,
   type PaymentStatus,
   isPopulatedOrderBranch,
+  canChangeOrderStatus,
   formatPhoneDisplay,
 } from '@/types/sales';
+import { UpdateStatusModal } from './UpdateStatusModal';
 import { summarizeItems } from '@/lib/sales/orderSearch';
 
 interface SalesOrderTableProps {
@@ -137,7 +140,8 @@ function SortHeader({ label, field, currentField, currentOrder, onSort }: SortHe
 /**
  * SalesOrderTable component
  *
- * Displays a sortable table of sales orders.
+ * Sortable list of sales orders. A click anywhere on a row opens the order, and
+ * an order that can still move has its Update Status button on the row.
  */
 export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
   orders,
@@ -148,6 +152,15 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
   search = '',
   onClearFilters,
 }) => {
+  const router = useRouter();
+  const [statusOrder, setStatusOrder] = useState<SalesOrder | null>(null);
+
+  const openOrder = (event: React.MouseEvent, orderId: string) => {
+    // The row's own links and buttons keep their job, and so does selecting text.
+    if ((event.target as HTMLElement).closest('a, button') || window.getSelection()?.toString()) return;
+    router.push(`/sales/${orderId}`);
+  };
+
   if (isLoading) {
     return (
       <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-8">
@@ -238,7 +251,8 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
             {orders.map((order) => (
               <tr
                 key={order._id}
-                className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
+                onClick={(event) => openOrder(event, order._id)}
+                className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <td className="px-4 py-3">
                   <Link
@@ -295,12 +309,17 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Link href={`/sales/${order._id}`}>
+                    {canChangeOrderStatus(order) && (
+                      <Button size="sm" className="whitespace-nowrap" onClick={() => setStatusOrder(order)}>
+                        Update Status
+                      </Button>
+                    )}
+                    <Link href={`/sales/${order._id}`} aria-label={`View ${order.orderNumber}`} title="View">
                       <Button variant="secondary" size="sm">
                         <Eye className="w-4 h-4" />
                       </Button>
                     </Link>
-                    <Link href={`/sales/${order._id}/invoice`}>
+                    <Link href={`/sales/${order._id}/invoice`} aria-label={`Invoice for ${order.orderNumber}`} title="Invoice">
                       <Button variant="secondary" size="sm">
                         <FileText className="w-4 h-4" />
                       </Button>
@@ -316,7 +335,11 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
       {/* Mobile Cards */}
       <div className="lg:hidden divide-y divide-gray-200 dark:divide-gray-700">
         {orders.map((order) => (
-          <div key={order._id} className="p-4 space-y-3">
+          <div
+            key={order._id}
+            onClick={(event) => openOrder(event, order._id)}
+            className="cursor-pointer p-4 space-y-3"
+          >
             <div className="flex items-start justify-between">
               <div>
                 <Link
@@ -351,7 +374,12 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              {canChangeOrderStatus(order) && (
+                <Button size="sm" onClick={() => setStatusOrder(order)}>
+                  Update Status
+                </Button>
+              )}
               <Link href={`/sales/${order._id}`}>
                 <Button variant="secondary" size="sm">
                   <Eye className="w-4 h-4 mr-1" />
@@ -368,6 +396,8 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
           </div>
         ))}
       </div>
+
+      {statusOrder && <UpdateStatusModal isOpen onClose={() => setStatusOrder(null)} order={statusOrder} />}
     </div>
   );
 };

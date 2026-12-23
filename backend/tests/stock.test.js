@@ -267,6 +267,32 @@ describe('Stock API Tests', () => {
       expect(res.body.data.quantity).toBe(80); // 50 + 30
     });
 
+    it('keeps the price a branch already has when stock is added', async () => {
+      await createTestStock({ product: product._id, branch: branchA._id, quantity: 5, costPrice: 200, sellingPrice: 250 });
+
+      const res = await request(app)
+        .post('/api/stock/restock')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ product: product._id.toString(), branch: branchA._id.toString(), quantity: 1, sellingPrice: 123123 });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.body.data.quantity).toBe(6);
+      expect(res.body.data.sellingPrice).toBe(250);
+    });
+
+    it('sets the price when stock is added to a branch that has none', async () => {
+      await Stock.create({ product: product._id, branch: branchA._id, quantity: 5, costPrice: 0, sellingPrice: 0 });
+
+      const res = await request(app)
+        .post('/api/stock/restock')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ product: product._id.toString(), branch: branchA._id.toString(), quantity: 1, sellingPrice: 250 });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.body.data.sellingPrice).toBe(250);
+      expect(await Stock.countDocuments({ product: product._id, branch: branchA._id })).toBe(1);
+    });
+
     it('should enforce branch-specific pricing (MVP CRITICAL)', async () => {
       // Create stock for Branch A with one price
       const stockA = await createTestStock({

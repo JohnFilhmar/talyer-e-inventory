@@ -11,6 +11,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { createStockSchema, type CreateStockFormData } from '@/utils/validators/stock';
 import { useProductSearch, useProductLookup } from '@/hooks/useProducts';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { useStockByProduct } from '@/hooks/useStock';
 import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import type { Branch } from '@/types/branch';
 import type { Supplier } from '@/types/supplier';
@@ -119,6 +120,25 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
   const costPrice = watch('costPrice');
   const sellingPrice = watch('sellingPrice');
 
+  // What the chosen branch already holds of this product. There is one stock
+  // row per product per branch, so adding stock here tops that row up.
+  const branchId = watch('branch');
+  const { data: productStock, isLoading: stockLoading } = useStockByProduct(
+    isOpen && branchId ? selectedProduct?._id : undefined
+  );
+  const existingRow = productStock?.branches.find((row) => row.branch?._id === branchId);
+  const hasPrice = (existingRow?.sellingPrice ?? 0) > 0;
+  const { _id: existingId, sellingPrice: existingPrice, costPrice: existingCost } = existingRow ?? {};
+  const cataloguePrice = selectedProduct?.sellingPrice || 0;
+  // Start from what the branch has, so topping up does not write blanks over it.
+  const filledFromRowRef = React.useRef(false);
+  useEffect(() => {
+    if (!existingId && !filledFromRowRef.current) return;
+    filledFromRowRef.current = Boolean(existingId);
+    setValue('sellingPrice', existingPrice || cataloguePrice);
+    setValue('costPrice', existingCost ?? 0);
+  }, [existingId, existingPrice, existingCost, cataloguePrice, setValue]);
+
   // Calculate totals
   const totalCost = (quantity || 0) * (costPrice || 0);
   const profitMargin = sellingPrice && costPrice && costPrice > 0
@@ -174,6 +194,8 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
       ...data,
       supplier: data.supplier || undefined,
       location: data.location || undefined,
+      // An existing row keeps its own reorder settings; the fields are hidden.
+      ...(existingRow && { reorderPoint: undefined, reorderQuantity: undefined }),
     };
     return handleFormSubmit(cleanedData);
   };
@@ -429,23 +451,42 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
             </div>
             )}
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Selling Price (₱) <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="number"
-                {...register('sellingPrice', { valueAsNumber: true })}
-                min={0}
-                step={0.01}
-                className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
-              />
+              {hasPrice ? (
+                <>
+                  <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Selling Price</p>
+                  <p className="py-2 text-lg font-bold text-black dark:text-gray-100">
+                    {formatPrice(existingPrice ?? 0)}
+                  </p>
+                  <p className="text-xs text-gray-500">
+                    This branch already has a price. To change it, edit the price in the stock list.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label
+                    htmlFor="add-stock-selling-price"
+                    className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1"
+                  >
+                    Selling Price (₱) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="add-stock-selling-price"
+                    type="number"
+                    {...register('sellingPrice', { valueAsNumber: true })}
+                    min={0}
+                    step={0.01}
+                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+                  />
+                </>
+              )}
               {errors.sellingPrice && (
                 <p className="mt-1 text-sm text-red-500">{errors.sellingPrice.message}</p>
               )}
             </div>
           </div>
 
-          {/* Reorder Settings */}
+          {/* Reorder settings, for a branch's first stock of this product only */}
+          {!existingRow && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -472,6 +513,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
               <p className="mt-1 text-xs text-gray-500">Suggested order quantity</p>
             </div>
           </div>
+          )}
 
           {/* Supplier */}
           <div>
@@ -523,7 +565,7 @@ export const AddStockModal: React.FC<AddStockModalProps> = ({
               type="submit"
               variant="primary"
               className="flex-1"
-              disabled={isLoading || !selectedProduct}
+              disabled={isLoading || !selectedProduct || stockLoading}
             >
               {isLoading ? 'Adding...' : 'Add Stock'}
             </Button>

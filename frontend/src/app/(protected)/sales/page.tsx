@@ -1,12 +1,14 @@
 'use client';
 
-import React, { Suspense, useMemo, useCallback } from 'react';
+import React, { Suspense, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { ShoppingCart, Plus, RefreshCw } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useBranches } from '@/hooks/useBranches';
 import { useSalesOrders, useSalesStats } from '@/hooks/useSales';
 import { useUrlFilters } from '@/hooks/useUrlFilters';
+import { useSalesListStore } from '@/stores/salesListStore';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
@@ -136,6 +138,13 @@ function SalesPageContent() {
   const orders = useMemo(() => {
     return ordersData?.data || [];
   }, [ordersData]);
+
+  // An order opened from here goes back to this same view and can step through it.
+  const query = useSearchParams().toString();
+  const rememberList = useSalesListStore((state) => state.rememberList);
+  useEffect(() => {
+    rememberList(query ? `/sales?${query}` : '/sales', orders.map((order) => order._id));
+  }, [query, orders, rememberList]);
 
   const pagination = ordersData?.pagination;
 

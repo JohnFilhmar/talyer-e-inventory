@@ -676,7 +676,9 @@ export const restockProduct = transactional(async (req, res) => {
     // Update existing stock
     stock.quantity += quantity;
     stock.costPrice = costPrice !== undefined ? costPrice : stock.costPrice;
-    stock.sellingPrice = sellingPrice !== undefined ? sellingPrice : stock.sellingPrice;
+    // A branch that already has a price keeps it: adding stock is not a price
+    // change, and PATCH /stock/:id/price is the one place that makes one.
+    if (!(stock.sellingPrice > 0) && sellingPrice !== undefined) stock.sellingPrice = sellingPrice;
     stock.reorderPoint = reorderPoint !== undefined ? reorderPoint : stock.reorderPoint;
     stock.reorderQuantity = reorderQuantity !== undefined ? reorderQuantity : stock.reorderQuantity;
     stock.supplier = supplier !== undefined ? supplier : stock.supplier;
