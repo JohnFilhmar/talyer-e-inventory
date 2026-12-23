@@ -95,7 +95,7 @@ const listServicesValidation = [
 
 const myJobsValidation = [
   enumRule('status', Object.values(SERVICE_STATUS)),
-  enumRule('priority', ['low', 'normal', 'high', 'urgent']),
+  enumRule('priority', Object.values(SERVICE_PRIORITY)),
   ...paginationRules()
 ];
 

@@ -6,10 +6,10 @@ import User from '../models/User.js';
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
-import { PAGINATION, USER_ROLES } from '../config/constants.js';
+import { PAGINATION, PAYMENT_STATUS, SERVICE_PRIORITY, SERVICE_STATUS, USER_ROLES } from '../config/constants.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from '../utils/stockMovement.js';
 import { roundCurrency } from '../utils/currency.js';
-import { asObjectId, asRequestId } from '../utils/narrowing.js';
+import { asEnum, asObjectId, asRequestId } from '../utils/narrowing.js';
 import { canAccessBranch } from '../utils/branchScope.js';
 import { transactional } from '../utils/transaction.js';
 import { allWordsFilter } from '../utils/textSearch.js';
@@ -104,7 +104,7 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
   if (req.user.role !== USER_ROLES.ADMIN) {
     query.branch = req.user.branch;
   } else if (branch) {
-    query.branch = branch;
+    query.branch = asObjectId(branch);
   }
 
   // A mechanic sees only their own jobs, and the `?assignedTo=` filter cannot
@@ -116,19 +116,19 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
   if (req.user.role === USER_ROLES.MECHANIC) {
     query.assignedTo = req.user._id;
   } else if (assignedTo) {
-    query.assignedTo = assignedTo;
+    query.assignedTo = asObjectId(assignedTo);
   }
   
   if (status) {
-    query.status = status;
+    query.status = asEnum(status, Object.values(SERVICE_STATUS));
   }
   
   if (priority) {
-    query.priority = priority;
+    query.priority = asEnum(priority, Object.values(SERVICE_PRIORITY));
   }
   
   if (paymentStatus) {
-    query['payment.status'] = paymentStatus;
+    query['payment.status'] = asEnum(paymentStatus, Object.values(PAYMENT_STATUS));
   }
   
   const createdAt = createdAtRange(startDate, endDate);
@@ -148,7 +148,7 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
   const limitNum = Math.min(parseInt(limit), PAGINATION.MAX_LIMIT);
   const skip = (pageNum - 1) * limitNum;
 
-  const sortField = SERVICE_SORT_FIELDS.includes(sortBy) ? sortBy : 'createdAt';
+  const sortField = asEnum(sortBy, SERVICE_SORT_FIELDS) ?? 'createdAt';
 
   const [orders, total] = await Promise.all([
     findJobs(query, sortField, sortOrder === 'asc' ? 1 : -1, skip, limitNum),
@@ -178,11 +178,11 @@ export const getMyJobs = asyncHandler(async (req, res) => {
   };
 
   if (priority) {
-    query.priority = priority;
+    query.priority = asEnum(priority, Object.values(SERVICE_PRIORITY));
   }
   
   if (status) {
-    query.status = status;
+    query.status = asEnum(status, Object.values(SERVICE_STATUS));
   }
 
   // Pagination
