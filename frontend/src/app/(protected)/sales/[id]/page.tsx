@@ -5,6 +5,9 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
   ShoppingCart,
   FileText,
   CreditCard,
@@ -20,6 +23,8 @@ import {
   Ban,
 } from 'lucide-react';
 import { useSalesOrder } from '@/hooks/useSales';
+import { useSalesListStore } from '@/stores/salesListStore';
+import { orderNeighbours } from '@/lib/sales/orderNeighbours';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
@@ -28,7 +33,7 @@ import { UpdateStatusModal, UpdatePaymentModal, RefundOrderModal, VoidOrderModal
 import {
   type OrderStatus,
   type PaymentStatus,
-  getValidNextStatuses,
+  canChangeOrderStatus,
   formatPhoneDisplay,
   canVoidOrder,
   isPopulatedOrderBranch,
@@ -129,11 +134,12 @@ export default function OrderDetailPage() {
   // Fetch order data
   const { data: order, isLoading, error, refetch } = useSalesOrder(orderId);
 
-  // Check if status can be updated
-  const canUpdateStatus = useMemo(() => {
-    if (!order) return false;
-    return getValidNextStatuses(order.status).length > 0;
-  }, [order]);
+  // Back to the list as it was left, and through the orders it showed.
+  const listUrl = useSalesListStore((state) => state.listUrl);
+  const orderIds = useSalesListStore((state) => state.orderIds);
+  const { previous, next } = orderNeighbours(orderIds, orderId);
+
+  const canUpdateStatus = order ? canChangeOrderStatus(order) : false;
 
   // Refundable: completed, paid, and not already fully refunded (GAP-050).
   const canRefund = useMemo(() => {
@@ -190,10 +196,10 @@ export default function OrderDetailPage() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => router.push('/sales')}
+            onClick={() => router.push(listUrl)}
           >
             <ArrowLeft className="w-4 h-4 mr-1" />
-            Back
+            Sales
           </Button>
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
@@ -210,7 +216,27 @@ export default function OrderDetailPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {(previous || next) && (
+            <>
+              <Button
+                variant="outline"
+                aria-label="Previous order"
+                disabled={!previous}
+                onClick={() => router.push(`/sales/${previous}`)}
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </Button>
+              <Button
+                variant="outline"
+                aria-label="Next order"
+                disabled={!next}
+                onClick={() => router.push(`/sales/${next}`)}
+              >
+                <ChevronRight className="w-5 h-5" />
+              </Button>
+            </>
+          )}
           <Button
             variant="secondary"
             onClick={() => refetch()}
@@ -237,6 +263,12 @@ export default function OrderDetailPage() {
               Invoice
             </Button>
           </Link>
+          <Link href="/sales/new">
+            <Button variant="secondary">
+              <Plus className="w-4 h-4 mr-2" />
+              New Sale
+            </Button>
+          </Link>
         </div>
       </div>
 
@@ -244,41 +276,44 @@ export default function OrderDetailPage() {
         {/* Left Column - Order Info & Items */}
         <div className="lg:col-span-2 space-y-6">
           {/* Status Cards */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {/* Order Status Card */}
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-500 dark:text-gray-400">Order Status</span>
-                {canUpdateStatus && (
-                  <button
-                    onClick={() => setShowStatusModal(true)}
-                    className="text-xs text-blue-600 hover:text-blue-700"
-                  >
-                    Update
-                  </button>
-                )}
-              </div>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Order Status</p>
               <Badge variant={getOrderStatusVariant(order.status)} size="lg">
                 {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
               </Badge>
+              {canUpdateStatus && (
+                <Button
+                  size="lg"
+                  fullWidth
+                  className="mt-4 font-bold"
+                  leftIcon={<RefreshCw className="w-5 h-5" />}
+                  onClick={() => setShowStatusModal(true)}
+                >
+                  Update Status
+                </Button>
+              )}
             </div>
 
             {/* Payment Status Card */}
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-sm text-gray-500 dark:text-gray-400">Payment Status</span>
-                {canUpdatePayment && (
-                  <button
-                    onClick={() => setShowPaymentModal(true)}
-                    className="text-xs text-blue-600 hover:text-blue-700"
-                  >
-                    Update
-                  </button>
-                )}
-              </div>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Payment Status</p>
               <Badge variant={getPaymentStatusVariant(order.payment.status)} size="lg">
                 {order.payment.status.charAt(0).toUpperCase() + order.payment.status.slice(1)}
               </Badge>
+              {canUpdatePayment && (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  fullWidth
+                  className="mt-4"
+                  leftIcon={<CreditCard className="w-5 h-5" />}
+                  onClick={() => setShowPaymentModal(true)}
+                >
+                  Update Payment
+                </Button>
+              )}
             </div>
           </div>
 

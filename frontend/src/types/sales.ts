@@ -237,6 +237,14 @@ export interface VoidOrderPayload {
 }
 
 /**
+ * Whether an order can still move to another status. A sale waiting to sync has
+ * no order on the server yet, so it cannot.
+ */
+export function canChangeOrderStatus(order: Pick<SalesOrder, '_id' | 'status'>): boolean {
+  return !order._id.startsWith('outbox-') && VALID_ORDER_STATUS_TRANSITIONS[order.status].length > 0;
+}
+
+/**
  * Whether units on this order can still be voided. Mirrors utils/salesVoid.js:
  * until it is both completed and paid, after which it is a refund.
  */
