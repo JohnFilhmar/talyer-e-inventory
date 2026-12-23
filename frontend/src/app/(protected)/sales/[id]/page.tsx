@@ -39,6 +39,7 @@ import {
   isPopulatedOrderBranch,
   isPopulatedOrderUser,
   isPopulatedOrderProduct,
+  PAYMENT_STATUS_OPTIONS,
 } from '@/types/sales';
 
 /**
@@ -300,7 +301,7 @@ export default function OrderDetailPage() {
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-2">Payment Status</p>
               <Badge variant={getPaymentStatusVariant(order.payment.status)} size="lg">
-                {order.payment.status.charAt(0).toUpperCase() + order.payment.status.slice(1)}
+                {PAYMENT_STATUS_OPTIONS.find((option) => option.value === order.payment.status)?.label ?? order.payment.status}
               </Badge>
               {canUpdatePayment && (
                 <Button
@@ -326,8 +327,8 @@ export default function OrderDetailPage() {
             </div>
             <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {order.items.map((item, index) => (
-                <div key={index} className="p-4 flex items-center justify-between">
-                  <div>
+                <div key={index} className="p-4 flex items-center justify-between gap-3">
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {isPopulatedOrderProduct(item.product)
                         ? item.product.name
@@ -353,9 +354,9 @@ export default function OrderDetailPage() {
               Customer Information
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex items-center gap-3">
-                <User className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <User className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Name</p>
                   <p className="font-medium text-gray-900 dark:text-gray-100">
                     {order.customer.name}
@@ -363,9 +364,9 @@ export default function OrderDetailPage() {
                 </div>
               </div>
               {order.customer.phone && (
-                <div className="flex items-center gap-3">
-                  <Phone className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <Phone className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Phone</p>
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {formatPhoneDisplay(order.customer.phone)}
@@ -374,9 +375,9 @@ export default function OrderDetailPage() {
                 </div>
               )}
               {order.customer.email && (
-                <div className="flex items-center gap-3">
-                  <Mail className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <Mail className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Email</p>
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {order.customer.email}
@@ -385,9 +386,9 @@ export default function OrderDetailPage() {
                 </div>
               )}
               {order.customer.address && (
-                <div className="flex items-center gap-3">
-                  <MapPin className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <MapPin className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Address</p>
                     <p className="font-medium text-gray-900 dark:text-gray-100">
                       {order.customer.address}
@@ -446,13 +447,10 @@ export default function OrderDetailPage() {
                 Payment Details
               </h3>
               {canUpdatePayment && (
-                <button
-                  onClick={() => setShowPaymentModal(true)}
-                  className="text-sm text-blue-600 hover:text-blue-700"
-                >
-                  <CreditCard className="w-4 h-4 inline mr-1" />
+                <Button variant="outline" size="sm" onClick={() => setShowPaymentModal(true)}>
+                  <CreditCard className="w-4 h-4 mr-1" />
                   Update
-                </button>
+                </Button>
               )}
             </div>
             <div className="space-y-3">
@@ -559,27 +557,27 @@ export default function OrderDetailPage() {
               Order Information
             </h3>
             <div className="space-y-3">
-              <div className="flex items-center gap-3">
-                <Hash className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Hash className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Order Number</p>
                   <p className="font-mono font-medium text-gray-900 dark:text-gray-100">
                     {order.orderNumber}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Building className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Building className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Branch</p>
                   <p className="font-medium text-gray-900 dark:text-gray-100">
                     {isPopulatedOrderBranch(order.branch) ? order.branch.name : '-'}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Calendar className="w-5 h-5 text-gray-400" />
-                <div>
+              <div className="flex items-start gap-3">
+                <Calendar className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                <div className="min-w-0 wrap-anywhere">
                   <p className="text-sm text-gray-500">Created</p>
                   <p className="text-gray-900 dark:text-gray-100">
                     {formatDate(order.createdAt)}
@@ -587,9 +585,9 @@ export default function OrderDetailPage() {
                 </div>
               </div>
               {isPopulatedOrderUser(order.processedBy) && (
-                <div className="flex items-center gap-3">
-                  <User className="w-5 h-5 text-gray-400" />
-                  <div>
+                <div className="flex items-start gap-3">
+                  <User className="mt-0.5 w-5 h-5 shrink-0 text-gray-400" />
+                  <div className="min-w-0 wrap-anywhere">
                     <p className="text-sm text-gray-500">Processed By</p>
                     <p className="text-gray-900 dark:text-gray-100">
                       {order.processedBy.name}
@@ -609,11 +607,13 @@ export default function OrderDetailPage() {
         order={order}
       />
 
-      <UpdatePaymentModal
-        isOpen={showPaymentModal}
-        onClose={() => setShowPaymentModal(false)}
-        order={order}
-      />
+      {showPaymentModal && (
+        <UpdatePaymentModal
+          isOpen
+          onClose={() => setShowPaymentModal(false)}
+          order={order}
+        />
+      )}
 
       <VoidOrderModal isOpen={showVoidModal} onClose={() => setShowVoidModal(false)} order={order} />
 

@@ -1,7 +1,6 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import {
   Building2,
   Phone,
@@ -102,21 +101,16 @@ export const SupplierList: React.FC<SupplierListProps> = ({
       {suppliers.map((supplier) => (
         <div
           key={supplier._id}
-          className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-6 hover:shadow-md transition-shadow"
+          className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4 sm:p-6"
         >
           {/* Header */}
-          <div className="flex items-start justify-between mb-4">
-            <div className="flex items-center gap-3">
-              <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+          <div className="flex items-start justify-between gap-2 mb-4">
+            <div className="flex min-w-0 items-start gap-3">
+              <div className="hidden sm:block p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
                 <Building2 className="w-5 h-5 text-purple-600 dark:text-purple-400" />
               </div>
-              <div>
-                <Link
-                  href={`/suppliers/${supplier._id}`}
-                  className="font-semibold text-gray-900 dark:text-gray-100 hover:text-yellow-600 dark:hover:text-yellow-400"
-                >
-                  {supplier.name}
-                </Link>
+              <div className="min-w-0 wrap-anywhere">
+                <p className="font-semibold text-gray-900 dark:text-gray-100">{supplier.name}</p>
                 {supplier.code && (
                   <div className="text-sm text-gray-500 dark:text-gray-400">
                     {supplier.code}
@@ -126,16 +120,16 @@ export const SupplierList: React.FC<SupplierListProps> = ({
             </div>
 
             {/* Status & Menu */}
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1">
               <Badge variant={supplier.isActive ? 'success' : 'secondary'} size="sm">
                 {supplier.isActive ? 'Active' : 'Archived'}
               </Badge>
               
               {showActions && (onEdit || onDeactivate || onRestore) && supplier._id && (
                 <div className="relative">
-                  <button
+                  <button aria-label="Supplier actions"
                     onClick={() => setOpenMenu(openMenu === supplier._id ? null : (supplier._id ?? null))}
-                    className="p-1 hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
+                    className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
                   >
                     <MoreVertical className="w-4 h-4 text-gray-500" />
                   </button>
@@ -197,18 +191,18 @@ export const SupplierList: React.FC<SupplierListProps> = ({
             )}
             
             {supplier.contact?.email && (
-              <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 min-w-0">
+              <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 min-w-0">
                 <Mail className="w-4 h-4 shrink-0" />
-                <a href={`mailto:${supplier.contact.email}`} className="hover:underline truncate">
+                <a href={`mailto:${supplier.contact.email}`} className="min-w-0 py-1.5 hover:underline wrap-anywhere">
                   {supplier.contact.email}
                 </a>
               </div>
             )}
 
             {supplier.contact?.phone && (
-              <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400 min-w-0">
+              <div className="flex items-center gap-2 text-gray-600 dark:text-gray-400 min-w-0">
                 <Phone className="w-4 h-4 shrink-0" />
-                <a href={`tel:${supplier.contact.phone}`} className="hover:underline truncate">
+                <a href={`tel:${supplier.contact.phone}`} className="min-w-0 py-1.5 hover:underline wrap-anywhere">
                   {supplier.contact.phone}
                 </a>
               </div>

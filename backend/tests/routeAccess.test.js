@@ -38,12 +38,14 @@ const ALLOWED = {
     ...READ_BY_ANYONE, ...READ_PRODUCTS, 'GET branches/:id/stats',
     'GET services/', 'GET services/:id', 'GET services/:id/invoice', 'GET services/my-jobs',
     'PUT services/:id/parts', 'PUT services/:id/status',
+    // What the parts picker on their own job needs: their branch's parts and prices.
+    'GET stock/branch/:branchId/sellable',
   ],
   salesperson: [
     ...READ_BY_ANYONE, ...READ_PRODUCTS, 'GET branches/:id/stats',
     'GET sales/', 'GET sales/:id', 'GET sales/:id/invoice', 'GET sales/branch/:branchId', 'GET sales/stats',
     'POST sales/', 'POST sales/:id/refunds', 'POST sales/:id/voids', 'PUT sales/:id/payment', 'PUT sales/:id/status',
-    'GET services/', 'GET services/:id', 'GET services/:id/invoice',
+    'GET services/', 'GET services/:id', 'GET services/:id/invoice', 'GET services/mechanics',
     'POST services/', 'PUT services/:id/assign', 'PUT services/:id/parts', 'PUT services/:id/payment', 'PUT services/:id/status',
     // Inventory is for admins. This is what New Sale needs, and all of it.
     'GET stock/branch/:branchId/sellable',

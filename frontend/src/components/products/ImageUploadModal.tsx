@@ -132,7 +132,9 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/50" onClick={handleClose} />
 
@@ -150,7 +152,7 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
           </div>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 transition-colors"
+            className="-mr-2 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
             aria-label="Close"
           >
             <X className="w-6 h-6" />
@@ -248,7 +250,7 @@ export const ImageUploadModal: React.FC<ImageUploadModalProps> = ({
                     sizes="(max-width: 512px) 100vw, 512px"
                   />
                 )}
-                <button
+                <button aria-label="Remove image"
                   onClick={handleClearSelection}
                   className="absolute top-2 right-2 w-8 h-8 bg-red-500 hover:bg-red-600 text-white rounded-full flex items-center justify-center transition-colors"
                 >

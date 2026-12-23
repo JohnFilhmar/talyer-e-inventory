@@ -36,7 +36,9 @@ export const DeleteCategoryModal: React.FC<DeleteCategoryModalProps> = ({
   const canDelete = !hasChildren && !hasProducts;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
+    <div role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto py-6">
       {/* Overlay */}
       <div
         className="absolute inset-0 bg-black/50"

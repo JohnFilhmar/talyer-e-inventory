@@ -135,7 +135,7 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
           >
@@ -165,9 +165,9 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           {/* Adjustment Type */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
               Adjustment Type <span className="text-red-500">*</span>
-            </label>
+            </p>
             <div className="flex gap-4">
               <label className="flex items-center">
                 <input
@@ -196,10 +196,10 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
 
           {/* Quantity */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="adjust-stock-modal-quantity" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Quantity <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id="adjust-stock-modal-quantity"
               type="number"
               {...register('quantity', { valueAsNumber: true })}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
@@ -237,10 +237,10 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
 
           {/* Reason */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="adjust-stock-modal-reason" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Reason <span className="text-red-500">*</span>
             </label>
-            <select
+            <select id="adjust-stock-modal-reason"
               {...register('reason')}
               className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
             >
@@ -257,10 +257,10 @@ export const AdjustStockModal: React.FC<AdjustStockModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="adjust-stock-modal-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Notes
             </label>
-            <textarea
+            <textarea id="adjust-stock-modal-notes"
               {...register('notes')}
               rows={3}
               placeholder="Add any notes about this adjustment..."

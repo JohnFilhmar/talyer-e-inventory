@@ -95,6 +95,7 @@ const listServicesValidation = [
 
 const myJobsValidation = [
   enumRule('status', Object.values(SERVICE_STATUS)),
+  enumRule('priority', ['low', 'normal', 'high', 'urgent']),
   ...paginationRules()
 ];
 
@@ -143,6 +144,13 @@ router.get(
   validationHandler,
   serviceController.getMyJobs
 );
+
+/**
+ * @route   GET /api/services/mechanics
+ * @desc    Active mechanics a job can be assigned to
+ * @access  Private (Admin, Salesperson)
+ */
+router.get('/mechanics', authorize('admin', 'salesperson'), serviceController.getMechanics);
 
 /**
  * @route   GET /api/services/:id

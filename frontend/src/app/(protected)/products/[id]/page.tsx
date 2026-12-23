@@ -150,7 +150,7 @@ export default function ProductDetailPage() {
 
   if (error) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error" title="Error loading product">
           {error.message}
         </Alert>
@@ -166,7 +166,7 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="warning" title="Product not found">
           The product you&apos;re looking for does not exist or has been removed.
         </Alert>
@@ -193,10 +193,10 @@ export default function ProductDetailPage() {
     : undefined;
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto sm:px-4 sm:py-6">
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-6">
-        <Link href="/products" className="hover:text-gray-700 dark:hover:text-gray-200">
+        <Link href="/products" className="py-1.5 hover:text-gray-700 dark:hover:text-gray-200">
           Products
         </Link>
         <ChevronRight className="w-4 h-4" />

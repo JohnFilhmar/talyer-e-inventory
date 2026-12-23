@@ -189,6 +189,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
+              aria-label="Search products"
               placeholder="Search products..."
               value={localFilters.search}
               onChange={(e) => handleLocalChange('search', e.target.value)}
@@ -204,6 +205,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
         <div>
           <select
             className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+            aria-label="Status"
             value={localFilters.active}
             onChange={(e) => handleLocalChange('active', e.target.value)}
           >
@@ -219,7 +221,8 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
         {/* Sort */}
         <div className="flex gap-2">
           <select
-            className="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+            className="min-w-0 flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+            aria-label="Sort by"
             value={localFilters.sortBy}
             onChange={(e) => handleLocalChange('sortBy', e.target.value)}
           >
@@ -232,6 +235,7 @@ export const ProductFilters: React.FC<ProductFiltersProps> = ({
           </select>
           <select
             className="w-24 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
+            aria-label="Sort order"
             value={localFilters.sortOrder}
             onChange={(e) => handleLocalChange('sortOrder', e.target.value)}
           >

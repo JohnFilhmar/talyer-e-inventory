@@ -504,7 +504,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
               onClick={() =>
                 setFacingMode((current) => (current === 'environment' ? 'user' : 'environment'))
               }
-              className="p-1 rounded text-gray-600 hover:text-black hover:bg-gray-100"
+              className="p-2 rounded text-gray-600 hover:text-black hover:bg-gray-100"
               aria-label={
                 facingMode === 'environment' ? 'Switch to front camera' : 'Switch to rear camera'
               }
@@ -518,7 +518,7 @@ export const BarcodeScanner: React.FC<BarcodeScannerProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded text-gray-600 hover:text-black hover:bg-gray-100"
+            className="p-2 rounded text-gray-600 hover:text-black hover:bg-gray-100"
             aria-label="Close scanner"
             title="Close scanner"
           >

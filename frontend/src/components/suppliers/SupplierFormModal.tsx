@@ -134,7 +134,7 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Close"
             onClick={onClose}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg"
           >
@@ -153,10 +153,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4">
           {/* Supplier Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="supplier-form-modal-supplier-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Supplier Name <span className="text-red-500">*</span>
             </label>
-            <input
+            <input id="supplier-form-modal-supplier-name"
               type="text"
               {...register('name')}
               placeholder="Enter supplier name"
@@ -169,10 +169,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
 
           {/* Contact Person */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="supplier-form-modal-contact-person" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Contact Person
             </label>
-            <input
+            <input id="supplier-form-modal-contact-person"
               type="text"
               {...register('contact.personName')}
               placeholder="Primary contact name"
@@ -183,10 +183,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
           {/* Email & Phone */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="supplier-form-modal-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Email
               </label>
-              <input
+              <input id="supplier-form-modal-email"
                 type="email"
                 {...register('contact.email')}
                 placeholder="supplier@example.com"
@@ -197,10 +197,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="supplier-form-modal-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Phone
               </label>
-              <input
+              <input id="supplier-form-modal-phone"
                 type="tel"
                 {...register('contact.phone')}
                 placeholder="+63 XXX XXX XXXX"
@@ -211,10 +211,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
 
           {/* Address */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="supplier-form-modal-street-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Street Address
             </label>
-            <input
+            <input id="supplier-form-modal-street-address"
               type="text"
               {...register('address.street')}
               placeholder="Street address"
@@ -225,10 +225,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
           {/* City & Province */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="supplier-form-modal-city" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 City
               </label>
-              <input
+              <input id="supplier-form-modal-city"
                 type="text"
                 {...register('address.city')}
                 placeholder="City"
@@ -236,10 +236,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="supplier-form-modal-province" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Province
               </label>
-              <input
+              <input id="supplier-form-modal-province"
                 type="text"
                 {...register('address.province')}
                 placeholder="Province"
@@ -251,10 +251,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
           {/* Payment Terms & Credit Limit */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="supplier-form-modal-payment-terms" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Payment Terms
               </label>
-              <select
+              <select id="supplier-form-modal-payment-terms"
                 {...register('paymentTerms')}
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
               >
@@ -269,10 +269,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="supplier-form-modal-credit-limit" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Credit Limit (₱)
               </label>
-              <input
+              <input id="supplier-form-modal-credit-limit"
                 type="number"
                 {...register('creditLimit', { valueAsNumber: true })}
                 min={0}
@@ -287,10 +287,10 @@ export const SupplierFormModal: React.FC<SupplierFormModalProps> = ({
 
           {/* Notes */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+            <label htmlFor="supplier-form-modal-notes" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
               Notes
             </label>
-            <textarea
+            <textarea id="supplier-form-modal-notes"
               {...register('notes')}
               rows={3}
               placeholder="Additional notes about this supplier..."

@@ -158,6 +158,7 @@ export default function UsersPage() {
           <div className="relative">
             <input
               type="text"
+              aria-label="Search users"
               placeholder="Search by name or email..."
               value={search}
               onChange={handleSearchChange}
@@ -177,6 +178,7 @@ export default function UsersPage() {
         {/* Role Filter */}
         <div>
           <select
+            aria-label="Role"
             value={filterRole}
             onChange={handleRoleFilterChange}
             className="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent bg-white"

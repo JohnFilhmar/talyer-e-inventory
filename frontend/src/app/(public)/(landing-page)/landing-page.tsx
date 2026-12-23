@@ -14,24 +14,6 @@ interface Service {
   name: string;
   description: string;
   icon: React.ReactNode;
-  price?: string;
-}
-
-interface SaleItem {
-  id: string;
-  title: string;
-  description: string;
-  discount: string;
-  image: string;
-  validUntil: string;
-}
-
-interface Event {
-  id: string;
-  title: string;
-  date: string;
-  description: string;
-  image: string;
 }
 
 // ============================================================================
@@ -43,7 +25,6 @@ const SAMPLE_SERVICES: Service[] = [
     id: '1',
     name: 'Oil Change',
     description: 'Full synthetic oil change with filter replacement and multi-point inspection.',
-    price: 'From $49.99',
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
@@ -54,7 +35,6 @@ const SAMPLE_SERVICES: Service[] = [
     id: '2',
     name: 'Brake Service',
     description: 'Complete brake inspection, pad replacement, and rotor resurfacing.',
-    price: 'From $99.99',
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -65,7 +45,6 @@ const SAMPLE_SERVICES: Service[] = [
     id: '3',
     name: 'Engine Diagnostics',
     description: 'Advanced computer diagnostics to identify and troubleshoot engine issues.',
-    price: 'From $79.99',
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z" />
@@ -76,7 +55,6 @@ const SAMPLE_SERVICES: Service[] = [
     id: '4',
     name: 'Tire Services',
     description: 'Tire rotation, balancing, alignment, and new tire installation.',
-    price: 'From $29.99',
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -87,7 +65,6 @@ const SAMPLE_SERVICES: Service[] = [
     id: '5',
     name: 'AC Service',
     description: 'Air conditioning inspection, recharge, and repair services.',
-    price: 'From $89.99',
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -98,7 +75,6 @@ const SAMPLE_SERVICES: Service[] = [
     id: '6',
     name: 'Full Inspection',
     description: 'Comprehensive vehicle inspection covering all major systems.',
-    price: 'From $59.99',
     icon: (
       <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -107,47 +83,10 @@ const SAMPLE_SERVICES: Service[] = [
   },
 ];
 
-const SAMPLE_SALES: SaleItem[] = [
-  {
-    id: '1',
-    title: 'Summer Brake Sale',
-    description: 'Get up to 30% off on all brake components. Keep your vehicle safe this summer!',
-    discount: '30% OFF',
-    image: '/images/sales/brake-sale.jpg',
-    validUntil: '2026-02-28',
-  },
-  {
-    id: '2',
-    title: 'Oil Change Special',
-    description: 'Full synthetic oil change at an unbeatable price. Includes free inspection!',
-    discount: '$39.99',
-    image: '/images/sales/oil-change.jpg',
-    validUntil: '2026-02-15',
-  },
-];
-
-const SAMPLE_EVENTS: Event[] = [
-  {
-    id: '1',
-    title: 'Car Care Workshop',
-    date: '2026-02-15',
-    description: 'Learn basic car maintenance tips from our expert mechanics. Free admission!',
-    image: '/images/events/workshop.jpg',
-  },
-  {
-    id: '2',
-    title: 'Grand Opening Anniversary',
-    date: '2026-03-01',
-    description: 'Join us for our anniversary celebration with special discounts and giveaways!',
-    image: '/images/events/anniversary.jpg',
-  },
-];
-
 const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/catalog', label: 'Catalog' },
   { href: '/#services', label: 'Services' },
-  { href: '/#sales', label: 'Sales' },
   { href: '/#about', label: 'About' },
   { href: '/#contact', label: 'Contact' },
 ];
@@ -392,15 +331,12 @@ const ServicesSection: React.FC<{ services: Service[] }> = ({ services }) => (
               </div>
               <h3 className="mt-4 text-xl font-semibold text-black">{service.name}</h3>
               <p className="mt-2 text-gray-600 text-sm">{service.description}</p>
-              {service.price && (
-                <p className="mt-4 text-yellow-600 font-semibold">{service.price}</p>
-              )}
-              <button className="mt-4 text-sm font-medium text-black hover:text-yellow-600 inline-flex items-center">
-                Book Now
+              <a href="#contact" className="mt-2 py-2 text-sm font-medium text-black hover:text-yellow-600 inline-flex items-center">
+                Contact us
                 <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
-              </button>
+              </a>
             </div>
           ))}
         </div>
@@ -408,129 +344,6 @@ const ServicesSection: React.FC<{ services: Service[] }> = ({ services }) => (
         <EmptyState
           title="Services Coming Soon"
           description="We're preparing our service offerings. Stay tuned for expert automotive services!"
-        />
-      )}
-    </div>
-  </section>
-);
-
-/**
- * Sales & Promotions Section
- */
-const SalesSection: React.FC<{ sales: SaleItem[] }> = ({ sales }) => (
-  <section id="sales" className="py-16 lg:py-24 bg-black text-white">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="text-center mb-12">
-        <span className="inline-block px-4 py-1 bg-red-500 text-white text-sm font-bold rounded-full mb-4">
-          HOT DEALS
-        </span>
-        <h2 className="text-3xl lg:text-4xl font-bold">
-          Current <span className="text-yellow-400">Sales</span> & Promotions
-        </h2>
-        <p className="mt-4 text-gray-400 max-w-2xl mx-auto">
-          Do not miss out on these limited-time offers. Save big on quality parts and services!
-        </p>
-      </div>
-      
-      {sales.length > 0 ? (
-        <div className="grid md:grid-cols-2 gap-8">
-          {sales.map((sale) => (
-            <div
-              key={sale.id}
-              className="relative bg-linear-to-br from-gray-800 to-gray-900 rounded-2xl overflow-hidden group"
-            >
-              <div className="absolute top-4 right-4 bg-red-500 text-white font-bold px-4 py-2 rounded-lg text-lg">
-                {sale.discount}
-              </div>
-              <div className="p-8">
-                <div className="w-full h-40 bg-linear-to-br from-yellow-400/20 to-yellow-600/10 rounded-xl flex items-center justify-center mb-6">
-                  <svg className="w-20 h-20 text-yellow-400/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <h3 className="text-2xl font-bold text-white">{sale.title}</h3>
-                <p className="mt-2 text-gray-400">{sale.description}</p>
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-sm text-gray-500">
-                    Valid until: {new Date(sale.validUntil).toLocaleDateString()}
-                  </span>
-                  <button className="px-4 py-2 bg-yellow-400 text-black font-semibold rounded-lg hover:bg-yellow-500 transition-colors">
-                    Shop Now
-                  </button>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-12 px-4 bg-gray-800/50 rounded-xl border-2 border-dashed border-gray-700">
-          <svg className="w-16 h-16 mx-auto text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7" />
-          </svg>
-          <h3 className="mt-4 text-lg font-semibold text-gray-300">No Active Promotions</h3>
-          <p className="mt-2 text-gray-500">Check back soon for exciting deals and discounts!</p>
-        </div>
-      )}
-    </div>
-  </section>
-);
-
-/**
- * Events Section
- */
-const EventsSection: React.FC<{ events: Event[] }> = ({ events }) => (
-  <section id="events" className="py-16 lg:py-24 bg-white">
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div className="text-center mb-12">
-        <h2 className="text-3xl lg:text-4xl font-bold text-black">
-          Upcoming <span className="text-yellow-500">Events</span>
-        </h2>
-        <p className="mt-4 text-gray-600 max-w-2xl mx-auto">
-          Join us for workshops, celebrations, and community events. 
-          Learn, connect, and save!
-        </p>
-      </div>
-      
-      {events.length > 0 ? (
-        <div className="grid md:grid-cols-2 gap-8">
-          {events.map((event) => (
-            <div
-              key={event.id}
-              className="flex flex-col md:flex-row bg-gray-50 rounded-2xl overflow-hidden hover:shadow-lg transition-shadow"
-            >
-              <div className="md:w-1/3 h-48 md:h-auto bg-linear-to-br from-yellow-400/20 to-yellow-600/20 flex items-center justify-center">
-                <svg className="w-16 h-16 text-yellow-400/50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-              </div>
-              <div className="p-6 flex-1">
-                <div className="inline-flex items-center px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-sm font-medium mb-3">
-                  <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                  {new Date(event.date).toLocaleDateString('en-US', { 
-                    weekday: 'long', 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric' 
-                  })}
-                </div>
-                <h3 className="text-xl font-bold text-black">{event.title}</h3>
-                <p className="mt-2 text-gray-600">{event.description}</p>
-                <button className="mt-4 text-yellow-600 font-semibold hover:text-yellow-700 inline-flex items-center">
-                  Learn More
-                  <svg className="ml-1 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          title="No Upcoming Events"
-          description="We're planning some exciting events. Subscribe to our newsletter to stay informed!"
         />
       )}
     </div>
@@ -682,19 +495,6 @@ const ContactSection: React.FC = () => (
               <p className="text-gray-600">support@E-Talyer.com</p>
             </div>
           </div>
-          
-          {/* Social Links */}
-          <div className="flex gap-4 pt-4">
-            <a href="#" className="w-10 h-10 bg-black text-white rounded-lg flex items-center justify-center hover:bg-yellow-400 hover:text-black transition-colors">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
-            </a>
-            <a href="#" className="w-10 h-10 bg-black text-white rounded-lg flex items-center justify-center hover:bg-yellow-400 hover:text-black transition-colors">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
-            </a>
-            <a href="#" className="w-10 h-10 bg-black text-white rounded-lg flex items-center justify-center hover:bg-yellow-400 hover:text-black transition-colors">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>
-            </a>
-          </div>
         </div>
         
         {/* Map Placeholder */}
@@ -708,35 +508,6 @@ const ContactSection: React.FC = () => (
           </div>
         </div>
       </div>
-    </div>
-  </section>
-);
-
-/**
- * Newsletter Section
- */
-const NewsletterSection: React.FC = () => (
-  <section className="py-16 bg-yellow-400">
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-      <h2 className="text-2xl lg:text-3xl font-bold text-black">
-        Subscribe to Our Newsletter
-      </h2>
-      <p className="mt-2 text-black/70">
-        Get the latest deals, news, and automotive tips delivered to your inbox.
-      </p>
-      <form className="mt-6 flex flex-col sm:flex-row gap-3 max-w-md mx-auto">
-        <input
-          type="email"
-          placeholder="Enter your email"
-          className="flex-1 px-4 py-3 rounded-lg border-2 border-black/20 focus:border-black focus:outline-none"
-        />
-        <button
-          type="submit"
-          className="px-6 py-3 bg-black text-white font-semibold rounded-lg hover:bg-gray-800 transition-colors"
-        >
-          Subscribe
-        </button>
-      </form>
     </div>
   </section>
 );
@@ -769,7 +540,6 @@ export const Footer: React.FC = () => (
           <ul className="space-y-2">
             <li><Link href="/catalog" className="text-gray-400 hover:text-white text-sm">Catalog</Link></li>
             <li><Link href="/#services" className="text-gray-400 hover:text-white text-sm">Services</Link></li>
-            <li><Link href="/#sales" className="text-gray-400 hover:text-white text-sm">Sales & Offers</Link></li>
             <li><Link href="/#about" className="text-gray-400 hover:text-white text-sm">About Us</Link></li>
           </ul>
         </div>
@@ -779,9 +549,6 @@ export const Footer: React.FC = () => (
           <h4 className="font-semibold text-yellow-400 mb-4">Customer Service</h4>
           <ul className="space-y-2">
             <li><Link href="/#contact" className="text-gray-400 hover:text-white text-sm">Contact Us</Link></li>
-            <li><a href="#" className="text-gray-400 hover:text-white text-sm">FAQs</a></li>
-            <li><a href="#" className="text-gray-400 hover:text-white text-sm">Shipping Info</a></li>
-            <li><a href="#" className="text-gray-400 hover:text-white text-sm">Returns Policy</a></li>
           </ul>
         </div>
         
@@ -810,10 +577,6 @@ export const Footer: React.FC = () => (
         <p className="text-gray-400 text-sm">
           © {new Date().getFullYear()} E-Talyer. All rights reserved.
         </p>
-        <div className="flex gap-6 text-sm">
-          <a href="#" className="text-gray-400 hover:text-white">Privacy Policy</a>
-          <a href="#" className="text-gray-400 hover:text-white">Terms of Service</a>
-        </div>
       </div>
     </div>
   </footer>
@@ -827,8 +590,6 @@ export const Footer: React.FC = () => (
 function LandingPage({ products }: { products: PublicProduct[] }) {
   // The remaining sections are still sample content; only products are live.
   const [services] = useState<Service[]>(SAMPLE_SERVICES);
-  const [sales] = useState<SaleItem[]>(SAMPLE_SALES);
-  const [events] = useState<Event[]>(SAMPLE_EVENTS);
 
   return (
     <div className="min-h-screen">
@@ -836,11 +597,8 @@ function LandingPage({ products }: { products: PublicProduct[] }) {
       <HeroSection />
       <FeaturedProductsSection products={products} />
       <ServicesSection services={services} />
-      <SalesSection sales={sales} />
-      <EventsSection events={events} />
       <AboutSection />
       <ContactSection />
-      <NewsletterSection />
       <Footer />
     </div>
   );

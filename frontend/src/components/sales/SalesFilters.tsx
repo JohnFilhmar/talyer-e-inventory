@@ -16,7 +16,7 @@ import { datePresets } from '@/lib/sales/orderSearch';
 const SEARCH_DEBOUNCE_MS = 400;
 
 const chipClass = (active: boolean) =>
-  `px-3 py-1 text-sm rounded-full transition-colors ${
+  `px-3 py-1.5 text-sm rounded-full transition-colors ${
     active
       ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
       : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -144,7 +144,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
                 setDraft('');
                 commitSearch('');
               }}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
               aria-label="Clear search"
             >
               <X className="w-4 h-4" />
@@ -155,6 +155,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
         {/* Branch Selector */}
         {showBranchFilter && (
           <select
+            aria-label="Branch"
             value={branchId}
             onChange={(e) => onBranchChange(e.target.value)}
             disabled={branchesLoading}
@@ -173,7 +174,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
       {/* Status Filters */}
       <div className="flex flex-wrap gap-4">
         {/* Order Status */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
           <span className="text-sm text-gray-500 dark:text-gray-400">Status:</span>
           <div className="flex flex-wrap gap-1">
             <button
@@ -195,7 +196,7 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
         </div>
 
         {/* Payment Status */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
           <span className="text-sm text-gray-500 dark:text-gray-400">Payment:</span>
           <div className="flex flex-wrap gap-1">
             <button
@@ -238,24 +239,24 @@ export const SalesFilters: React.FC<SalesFiltersProps> = ({
             );
           })}
         </div>
-        <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+        <label className="flex w-full items-center gap-2 text-sm text-gray-500 dark:text-gray-400 sm:w-auto">
           From:
           <input
             type="date"
             value={startDate}
             max={endDate || undefined}
             onChange={(e) => onDateRangeChange(e.target.value, endDate)}
-            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+            className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
         </label>
-        <label className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+        <label className="flex w-full items-center gap-2 text-sm text-gray-500 dark:text-gray-400 sm:w-auto">
           To:
           <input
             type="date"
             value={endDate}
             min={startDate || undefined}
             onChange={(e) => onDateRangeChange(startDate, e.target.value)}
-            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+            className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
         </label>
 

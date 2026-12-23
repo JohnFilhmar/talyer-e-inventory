@@ -101,7 +101,7 @@ export default function TransfersPage() {
   // Auth check
   if (!user) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error">
           Please log in to view this page.
         </Alert>
@@ -110,7 +110,7 @@ export default function TransfersPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
+    <div className="container mx-auto sm:px-4 sm:py-6 space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">

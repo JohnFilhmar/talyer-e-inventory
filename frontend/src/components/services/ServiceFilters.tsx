@@ -89,6 +89,7 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
+            aria-label="Search service jobs"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by job number, customer name, phone, or plate..."
@@ -99,6 +100,7 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
         {/* Branch Selector */}
         {showBranchFilter && (
           <select
+            aria-label="Branch"
             value={branchId}
             onChange={(e) => onBranchChange(e.target.value)}
             disabled={branchesLoading}
@@ -116,6 +118,7 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
         {/* Mechanic Selector */}
         {showMechanicFilter && (
           <select
+            aria-label="Mechanic"
             value={mechanicId}
             onChange={(e) => onMechanicChange(e.target.value)}
             disabled={mechanicsLoading}
@@ -134,12 +137,12 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
       {/* Status and Priority Filters */}
       <div className="flex flex-wrap gap-4">
         {/* Status */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
           <span className="text-sm text-gray-500 dark:text-gray-400">Status:</span>
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => onStatusChange('')}
-              className={`px-3 py-1 text-sm rounded-full transition-colors ${
+              className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                 status === ''
                   ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
                   : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -151,7 +154,7 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
               <button
                 key={option.value}
                 onClick={() => onStatusChange(option.value as ServiceStatus)}
-                className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                   status === option.value
                     ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -164,12 +167,12 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
         </div>
 
         {/* Priority */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
           <span className="text-sm text-gray-500 dark:text-gray-400">Priority:</span>
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => onPriorityChange('')}
-              className={`px-3 py-1 text-sm rounded-full transition-colors ${
+              className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                 priority === ''
                   ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
                   : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -181,7 +184,7 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
               <button
                 key={option.value}
                 onClick={() => onPriorityChange(option.value as ServicePriority)}
-                className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                   priority === option.value
                     ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -196,12 +199,12 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
 
       {/* Payment Status */}
       <div className="flex flex-wrap gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2">
           <span className="text-sm text-gray-500 dark:text-gray-400">Payment:</span>
           <div className="flex flex-wrap gap-1">
             <button
               onClick={() => onPaymentStatusChange('')}
-              className={`px-3 py-1 text-sm rounded-full transition-colors ${
+              className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                 paymentStatus === ''
                   ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
                   : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -213,7 +216,7 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
               <button
                 key={option.value}
                 onClick={() => onPaymentStatusChange(option.value as ServicePaymentStatus)}
-                className={`px-3 py-1 text-sm rounded-full transition-colors ${
+                className={`px-3 py-1.5 text-sm rounded-full transition-colors ${
                   paymentStatus === option.value
                     ? 'bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900'
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
@@ -228,23 +231,25 @@ export const ServiceFilters: React.FC<ServiceFiltersProps> = ({
 
       {/* Date Range */}
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-gray-400" />
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <Calendar className="w-4 h-4 shrink-0 text-gray-400" />
           <span className="text-sm text-gray-500 dark:text-gray-400">From:</span>
           <input
             type="date"
+            aria-label="From date"
             value={startDate}
             onChange={(e) => onStartDateChange(e.target.value)}
-            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+            className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <span className="text-sm text-gray-500 dark:text-gray-400">To:</span>
           <input
             type="date"
+            aria-label="To date"
             value={endDate}
             onChange={(e) => onEndDateChange(e.target.value)}
-            className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
+            className="min-w-0 flex-1 sm:flex-none px-3 py-1.5 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-transparent"
           />
         </div>
 

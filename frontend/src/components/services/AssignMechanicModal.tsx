@@ -1,8 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, User as UserIcon, Search } from 'lucide-react';
+import { User as UserIcon, Search } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
+import { Alert } from '@/components/ui/Alert';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import { useAssignMechanic, useMechanics } from '@/hooks/useServices';
 import { ServiceOrder, isPopulatedServiceUser } from '@/types/service';
 import type { User } from '@/types/auth';
@@ -49,8 +52,8 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
       });
 
       onClose();
-    } catch (error) {
-      console.error('Failed to assign mechanic:', error);
+    } catch {
+      // Shown from the mutation error in the form.
     }
   };
 
@@ -73,50 +76,31 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
     : null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black/50 transition-opacity"
-        onClick={handleClose}
-      />
-
-      {/* Modal */}
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div className="relative w-full max-w-md transform rounded-lg bg-white dark:bg-gray-900 shadow-xl transition-all">
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 p-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
-              {currentMechanic ? 'Reassign Mechanic' : 'Assign Mechanic'}
-            </h2>
-            <button
-              onClick={handleClose}
-              className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Content */}
+    <Modal isOpen={isOpen} onClose={handleClose} title={currentMechanic ? 'Reassign Mechanic' : 'Assign Mechanic'} showCloseButton>
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
+            {assignMechanicMutation.error && (
+              <Alert variant="error">{apiErrorMessage(assignMechanicMutation.error, 'The mechanic was not assigned.')}</Alert>
+            )}
+
             {/* Order Info */}
             <div className="bg-gray-50 dark:bg-gray-800 rounded-lg p-3 space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Job Number</span>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="shrink-0 text-gray-600 dark:text-gray-400">Job Number</span>
                 <span className="font-mono font-medium text-gray-900 dark:text-gray-100">
                   {order.jobNumber}
                 </span>
               </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600 dark:text-gray-400">Customer</span>
+              <div className="flex items-center justify-between gap-3 text-sm">
+                <span className="shrink-0 text-gray-600 dark:text-gray-400">Customer</span>
                 <span className="font-medium text-gray-900 dark:text-gray-100">
                   {order.customer?.name || 'Unknown Customer'}
                 </span>
               </div>
               {currentMechanic && (
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-gray-600 dark:text-gray-400">Current Mechanic</span>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="shrink-0 text-gray-600 dark:text-gray-400">Current Mechanic</span>
                   <span className="font-medium text-gray-900 dark:text-gray-100">
-                    {currentMechanic.firstName} {currentMechanic.lastName}
+                    {currentMechanic.name}
                   </span>
                 </div>
               )}
@@ -132,24 +116,24 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
               <>
                 {/* Search */}
                 <div>
-                  <label className="sr-only">Search mechanics</label>
+                  <label htmlFor="assign-mechanic-modal-search-mechanics" className="sr-only">Search mechanics</label>
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <input
+                    <input id="assign-mechanic-modal-search-mechanics"
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search mechanics..."
-                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-yellow-400 focus:border-transparent"
                     />
                   </div>
                 </div>
 
                 {/* Mechanics List */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                     Select Mechanic
-                  </label>
+                  </p>
                   {isLoadingMechanics ? (
                     <div className="text-center py-4">
                       <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600 mx-auto" />
@@ -168,7 +152,7 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
                           onClick={() => setSelectedMechanicId(mechanic._id)}
                           className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg border text-left transition-colors ${
                             selectedMechanicId === mechanic._id
-                              ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
+                              ? 'border-black bg-yellow-100 dark:bg-yellow-900/40'
                               : 'border-transparent hover:bg-gray-50 dark:hover:bg-gray-800'
                           }`}
                         >
@@ -176,15 +160,15 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
                             <UserIcon className="w-4 h-4 text-gray-500 dark:text-gray-400" />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <p className={`text-sm font-medium truncate ${
+                            <p className={`text-sm font-medium wrap-anywhere ${
                               selectedMechanicId === mechanic._id
-                                ? 'text-blue-700 dark:text-blue-400'
+                                ? 'text-black dark:text-gray-100'
                                 : 'text-gray-900 dark:text-gray-100'
                             }`}>
                               {mechanic.name}
                             </p>
                             {mechanic.email && (
-                              <p className="text-xs text-gray-500 truncate">
+                              <p className="text-xs text-gray-500 wrap-anywhere">
                                 {mechanic.email}
                               </p>
                             )}
@@ -204,8 +188,8 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
                 {currentMechanic && selectedMechanicId && selectedMechanicId !== currentMechanic._id && (
                   <div className="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
                     <p className="text-sm text-blue-700 dark:text-blue-400">
-                      <strong>Note:</strong> Reassigning this job will notify the new mechanic.
-                      The previous mechanic will no longer see this job in their list.
+                      <strong>Note:</strong> The job moves to the new mechanic&apos;s list. The previous mechanic
+                      will no longer see it, and nobody is notified, so tell them both.
                     </p>
                   </div>
                 )}
@@ -228,9 +212,7 @@ export const AssignMechanicModal: React.FC<AssignMechanicModalProps> = ({
               )}
             </div>
           </form>
-        </div>
-      </div>
-    </div>
+    </Modal>
   );
 };
 

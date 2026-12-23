@@ -257,7 +257,7 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                 <td className="px-4 py-3">
                   <Link
                     href={`/sales/${order._id}`}
-                    className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline"
+                    className="whitespace-nowrap font-mono text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline"
                   >
                     {order.orderNumber}
                   </Link>
@@ -288,7 +288,7 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <span className="whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
                     {formatCurrency(order.total)}
                   </span>
                 </td>
@@ -315,12 +315,12 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                       </Button>
                     )}
                     <Link href={`/sales/${order._id}`} aria-label={`View ${order.orderNumber}`} title="View">
-                      <Button variant="secondary" size="sm">
+                      <Button aria-label="View order" variant="secondary" size="sm">
                         <Eye className="w-4 h-4" />
                       </Button>
                     </Link>
                     <Link href={`/sales/${order._id}/invoice`} aria-label={`Invoice for ${order.orderNumber}`} title="Invoice">
-                      <Button variant="secondary" size="sm">
+                      <Button aria-label="View invoice" variant="secondary" size="sm">
                         <FileText className="w-4 h-4" />
                       </Button>
                     </Link>
@@ -340,8 +340,8 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
             onClick={(event) => openOrder(event, order._id)}
             className="cursor-pointer p-4 space-y-3"
           >
-            <div className="flex items-start justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 wrap-anywhere">
                 <Link
                   href={`/sales/${order._id}`}
                   className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100 hover:underline"
@@ -360,7 +360,7 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Badge variant={getOrderStatusVariant(order.status)} size="sm">
                   {order.status.charAt(0).toUpperCase() + order.status.slice(1)}

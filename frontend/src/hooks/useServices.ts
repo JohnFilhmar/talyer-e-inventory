@@ -202,7 +202,7 @@ export function useServiceInvoice(id: string | undefined) {
 }
 
 /**
- * Hook to fetch all mechanics (globally, filtered client-side)
+ * Hook to fetch the active mechanics a job can be assigned to
  */
 export function useMechanics() {
   return useQuery<User[], Error>({

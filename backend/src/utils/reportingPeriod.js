@@ -98,10 +98,10 @@ const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
  *
  * @param {string} [startDate] ISO date or timestamp, inclusive.
  * @param {string} [endDate] ISO date (that day included) or timestamp, inclusive.
- * @param {string} timeZone IANA name, e.g. 'Asia/Manila'
+ * @param {string} [timeZone] IANA name; REPORT_TIMEZONE or 'Asia/Manila' when omitted.
  * @returns {object|null} The filter, or null when neither end is given.
  */
-export const createdAtRange = (startDate, endDate, timeZone) => {
+export const createdAtRange = (startDate, endDate, timeZone = process.env.REPORT_TIMEZONE || 'Asia/Manila') => {
   const startOfDay = (value, addDays) => {
     const match = DATE_ONLY.exec(value);
     if (!match) return null;

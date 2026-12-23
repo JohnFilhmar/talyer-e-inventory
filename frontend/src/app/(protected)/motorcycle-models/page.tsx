@@ -131,7 +131,7 @@ export default function MotorcycleModelsPage() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6">
+    <div className="container mx-auto sm:px-4 sm:py-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div className="flex items-center gap-3">
@@ -148,7 +148,7 @@ export default function MotorcycleModelsPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="secondary"
             onClick={() => setShowArchived((shown) => !shown)}
@@ -210,6 +210,7 @@ export default function MotorcycleModelsPage() {
         <div className="relative mb-6 max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
           <Input
+            aria-label="Search motorcycle models"
             placeholder="Search make or model..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

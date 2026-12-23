@@ -13,6 +13,7 @@ import { asObjectId, asRequestId } from '../utils/narrowing.js';
 import { canAccessBranch } from '../utils/branchScope.js';
 import { transactional } from '../utils/transaction.js';
 import { allWordsFilter } from '../utils/textSearch.js';
+import { createdAtRange } from '../utils/reportingPeriod.js';
 // The fields a list may be ordered by. `sortBy` is used as an object key, so an
 // allow-list is what keeps an arbitrary string out of that position; anything
 // outside it is rejected by the route rather than silently ignored.
@@ -24,6 +25,57 @@ export const SERVICE_SORT_FIELDS = ['createdAt', 'jobNumber', 'totalAmount', 'st
  */
 const resolveBranchId = (branchRef) =>
   branchRef?._id ? branchRef._id.toString() : branchRef?.toString();
+
+/** Least to most pressing. Sorted as text, "high" lands below "low". */
+const PRIORITY_ORDER = ['low', 'normal', 'high', 'urgent'];
+
+/**
+ * One page of job ids in priority order, newest first within a priority.
+ *
+ * @param {object} query The list filter.
+ * @param {1|-1} direction -1 puts urgent first.
+ * @param {number} skip
+ * @param {number} limit
+ * @returns {Promise<import('mongoose').Types.ObjectId[]>}
+ */
+const jobIdsByPriority = async (query, direction, skip, limit) => {
+  const rows = await ServiceOrder.aggregate([
+    // An aggregate does not cast its filter the way find() does.
+    { $match: ServiceOrder.find().cast(ServiceOrder, { ...query }) },
+    { $addFields: { rank: { $indexOfArray: [PRIORITY_ORDER, '$priority'] } } },
+    { $sort: { rank: direction, createdAt: -1, _id: -1 } },
+    { $skip: skip },
+    { $limit: limit },
+    { $project: { _id: 1 } },
+  ]);
+  return rows.map((row) => row._id);
+};
+
+/**
+ * One populated page of jobs, sorted by a field or by priority.
+ *
+ * @param {object} query The list filter.
+ * @param {string} sortField One of SERVICE_SORT_FIELDS.
+ * @param {1|-1} direction
+ * @param {number} skip
+ * @param {number} limit
+ */
+const findJobs = async (query, sortField, direction, skip, limit) => {
+  const populated = (find) =>
+    find
+      .populate('branch', 'name code')
+      .populate('assignedTo', 'name email')
+      .populate('createdBy', 'name')
+      .populate('partsUsed.product', 'sku name');
+
+  if (sortField !== 'priority') {
+    return populated(ServiceOrder.find(query).sort({ [sortField]: direction }).skip(skip).limit(limit));
+  }
+  const ids = await jobIdsByPriority(query, direction, skip, limit);
+  const position = new Map(ids.map((id, index) => [String(id), index]));
+  const jobs = await populated(ServiceOrder.find({ _id: { $in: ids } }));
+  return jobs.sort((a, b) => position.get(String(a._id)) - position.get(String(b._id)));
+};
 
 /**
  * @desc    Get all service orders with filters
@@ -79,11 +131,8 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
     query['payment.status'] = paymentStatus;
   }
   
-  if (startDate || endDate) {
-    query.createdAt = {};
-    if (startDate) query.createdAt.$gte = new Date(startDate);
-    if (endDate) query.createdAt.$lte = new Date(endDate);
-  }
+  const createdAt = createdAtRange(startDate, endDate);
+  if (createdAt) query.createdAt = createdAt;
 
   // Same server-side search as the sales list, over the fields a service order
   // is actually looked up by: its job number, the customer, and the vehicle a
@@ -99,18 +148,10 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
   const limitNum = Math.min(parseInt(limit), PAGINATION.MAX_LIMIT);
   const skip = (pageNum - 1) * limitNum;
 
-  const sort = { [SERVICE_SORT_FIELDS.includes(sortBy) ? sortBy : 'createdAt']:
-    sortOrder === 'asc' ? 1 : -1 };
+  const sortField = SERVICE_SORT_FIELDS.includes(sortBy) ? sortBy : 'createdAt';
 
   const [orders, total] = await Promise.all([
-    ServiceOrder.find(query)
-      .populate('branch', 'name code')
-      .populate('assignedTo', 'name email')
-      .populate('createdBy', 'name')
-      .populate('partsUsed.product', 'sku name')
-      .skip(skip)
-      .limit(limitNum)
-      .sort(sort),
+    findJobs(query, sortField, sortOrder === 'asc' ? 1 : -1, skip, limitNum),
     ServiceOrder.countDocuments(query)
   ]);
 
@@ -130,11 +171,15 @@ export const getServiceOrders = asyncHandler(async (req, res) => {
  * @access  Private (Mechanic)
  */
 export const getMyJobs = asyncHandler(async (req, res) => {
-  const { status, page = 1, limit = 20 } = req.query;
+  const { status, priority, page = 1, limit = 20 } = req.query;
 
   const query = {
     assignedTo: req.user._id
   };
+
+  if (priority) {
+    query.priority = priority;
+  }
   
   if (status) {
     query.status = status;
@@ -146,14 +191,7 @@ export const getMyJobs = asyncHandler(async (req, res) => {
   const skip = (pageNum - 1) * limitNum;
 
   const [orders, total] = await Promise.all([
-    ServiceOrder.find(query)
-      .populate('branch', 'name code')
-      .populate('assignedTo', 'name email')
-      .populate('createdBy', 'name')
-      .populate('partsUsed.product', 'sku name')
-      .skip(skip)
-      .limit(limitNum)
-      .sort({ priority: -1, createdAt: -1 }),
+    findJobs(query, 'priority', -1, skip, limitNum),
     ServiceOrder.countDocuments(query)
   ]);
 
@@ -268,7 +306,7 @@ export const createServiceOrder = transactional(async (req, res) => {
     if (mechanic.role !== USER_ROLES.MECHANIC) {
       return ApiResponse.error(res, 400, 'Assigned user must be a mechanic');
     }
-    if (req.user.role !== USER_ROLES.ADMIN && mechanic.branch.toString() !== branch) {
+    if (req.user.role !== USER_ROLES.ADMIN && mechanic.branch?.toString() !== branch) {
       return ApiResponse.error(res, 400, 'Cannot assign mechanic from different branch');
     }
   }
@@ -336,7 +374,7 @@ export const assignMechanic = asyncHandler(async (req, res) => {
   if (mechanic.role !== USER_ROLES.MECHANIC) {
     return ApiResponse.error(res, 400, 'Assigned user must be a mechanic');
   }
-  if (req.user.role !== USER_ROLES.ADMIN && mechanic.branch.toString() !== order.branch.toString()) {
+  if (req.user.role !== USER_ROLES.ADMIN && mechanic.branch?.toString() !== order.branch.toString()) {
     return ApiResponse.error(res, 400, 'Cannot assign mechanic from different branch');
   }
 
@@ -741,4 +779,29 @@ export const getServiceInvoice = asyncHandler(async (req, res) => {
   };
 
   return ApiResponse.success(res, 200, 'Invoice retrieved successfully', invoice);
+});
+
+/**
+ * @desc    Active mechanics a job can be assigned to
+ * @route   GET /api/services/mechanics
+ * @access  Private (Admin, Salesperson)
+ *
+ * The user list is for admins, so a salesperson, who may assign a mechanic,
+ * had no names to pick from. They get their own branch, matching assignMechanic.
+ */
+export const getMechanics = asyncHandler(async (req, res) => {
+  const query = { role: USER_ROLES.MECHANIC, isActive: true };
+  if (req.user.role !== USER_ROLES.ADMIN) {
+    if (!req.user.branch) {
+      return ApiResponse.error(res, 403, 'User not assigned to any branch');
+    }
+    query.branch = req.user.branch;
+  }
+
+  const mechanics = await User.find(query)
+    .select('name email role branch isActive')
+    .populate('branch', 'name code')
+    .sort({ name: 1 });
+
+  return ApiResponse.success(res, 200, 'Mechanics retrieved successfully', mechanics);
 });

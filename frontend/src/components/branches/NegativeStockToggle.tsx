@@ -38,7 +38,7 @@ export function NegativeStockToggle({ branchId, enabled }: NegativeStockTogglePr
           aria-label="Sell without stock"
           disabled={isPending || confirming}
           onClick={() => (enabled ? apply(false) : setConfirming(true))}
-          className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+          className={`relative inline-flex after:absolute after:-inset-2 after:content-[''] h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
             enabled ? 'bg-yellow-400' : 'bg-gray-300'
           }`}
         >

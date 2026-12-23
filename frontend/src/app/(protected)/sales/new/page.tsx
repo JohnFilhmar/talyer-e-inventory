@@ -437,10 +437,10 @@ export default function NewSalePage() {
             {/* Branch Selection (Admin only) */}
             {isAdmin() && (
               <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <label htmlFor="sales-new-branch" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Branch <span className="text-red-500">*</span>
                 </label>
-                <select
+                <select id="sales-new-branch"
                   value={selectedBranchId}
                   onChange={(e) => {
                     setSelectedBranchId(e.target.value);
@@ -591,7 +591,7 @@ export default function NewSalePage() {
                         </div>
 
                         {/* Remove Button */}
-                        <button
+                        <button aria-label="Remove item"
                           type="button"
                           onClick={() => handleRemoveItem(index)}
                           className="p-1 text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg"
@@ -650,11 +650,11 @@ export default function NewSalePage() {
               >
                 {/* Customer Name */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="sales-new-name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     <User className="w-4 h-4 inline mr-1" />
                     Name <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <input id="sales-new-name"
                     {...register('customer.name')}
                     type="text"
                     placeholder="Customer name"
@@ -667,7 +667,7 @@ export default function NewSalePage() {
 
                 {/* Phone */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="sales-new-phone" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     <Phone className="w-4 h-4 inline mr-1" />
                     Phone
                   </label>
@@ -675,7 +675,7 @@ export default function NewSalePage() {
                     <span className="inline-flex items-center px-3 py-2 rounded-l-lg border border-r-0 border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-700 text-gray-500 text-sm">
                       +63
                     </span>
-                    <input
+                    <input id="sales-new-phone"
                       {...register('customer.phone')}
                       type="tel"
                       placeholder="9XXXXXXXXX"
@@ -693,11 +693,11 @@ export default function NewSalePage() {
 
                 {/* Email */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="sales-new-email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     <Mail className="w-4 h-4 inline mr-1" />
                     Email
                   </label>
-                  <input
+                  <input id="sales-new-email"
                     {...register('customer.email')}
                     type="email"
                     placeholder="customer@example.com"
@@ -710,11 +710,11 @@ export default function NewSalePage() {
 
                 {/* Address */}
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                  <label htmlFor="sales-new-address" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                     <MapPin className="w-4 h-4 inline mr-1" />
                     Address
                   </label>
-                  <input
+                  <input id="sales-new-address"
                     {...register('customer.address')}
                     type="text"
                     placeholder="Customer address"
@@ -752,11 +752,12 @@ export default function NewSalePage() {
                     <span className="text-gray-600 dark:text-gray-400">Tax</span>
                     <input
                       {...register('taxRate', { setValueAs: numberFromInput })}
+                      aria-label="Tax rate in percent"
                       type="number"
                       step="0.1"
                       min="0"
                       max="100"
-                      className="w-16 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs text-center bg-white dark:bg-gray-800"
+                      className="w-16 px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs text-center bg-white dark:bg-gray-800"
                     />
                     <span className="text-gray-500">%</span>
                   </div>
@@ -772,13 +773,14 @@ export default function NewSalePage() {
                     <span className="text-gray-500">₱</span>
                     <input
                       {...register('discount', { setValueAs: numberFromInput })}
+                      aria-label="Discount in pesos"
                       type="number"
                       step="0.01"
                       min="0"
-                      className="w-20 px-2 py-1 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-800"
+                      className="w-20 sm:w-24 px-2 py-1.5 border border-gray-300 dark:border-gray-600 rounded text-xs bg-white dark:bg-gray-800"
                     />
                   </div>
-                  <span className="text-red-600 dark:text-red-400">
+                  <span className="whitespace-nowrap text-red-600 dark:text-red-400">
                     -{formatCurrency(discount)}
                   </span>
                 </div>
@@ -788,7 +790,7 @@ export default function NewSalePage() {
                 {/* Total */}
                 <div className="flex items-center justify-between gap-3">
                   <span className="text-lg font-semibold text-gray-900 dark:text-gray-100">Total</span>
-                  <span className="text-3xl font-bold tabular-nums text-blue-600 dark:text-blue-400">
+                  <span className="text-2xl sm:text-3xl wrap-anywhere text-right font-bold tabular-nums text-blue-600 dark:text-blue-400">
                     {formatCurrency(orderTotals.total)}
                   </span>
                 </div>
@@ -803,9 +805,9 @@ export default function NewSalePage() {
 
               {/* Payment Method */}
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Payment Method
-                </label>
+                </p>
                 {/* Two columns, not three: these are hit with a thumb, often
                     one-handed, and ~44px is the floor for a reliable tap. */}
                 <div className="grid grid-cols-2 gap-2">
@@ -828,14 +830,14 @@ export default function NewSalePage() {
 
               {/* Amount Paid */}
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                <label htmlFor="sales-new-amount-paid" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                   Amount Paid
                 </label>
                 <div className="relative">
                   <span className="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-gray-400 pointer-events-none">
                     ₱
                   </span>
-                  <input
+                  <input id="sales-new-amount-paid"
                     {...register('amountPaid', { setValueAs: numberFromInput })}
                     type="number"
                     inputMode="decimal"

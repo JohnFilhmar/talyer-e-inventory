@@ -273,7 +273,7 @@ function StockPageContent() {
   // Auth check
   if (!user) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error">
           Please log in to view this page.
         </Alert>
@@ -282,7 +282,7 @@ function StockPageContent() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 space-y-6">
+    <div className="container mx-auto sm:px-4 sm:py-6 space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-3">
@@ -299,7 +299,7 @@ function StockPageContent() {
           </div>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {showAdminActions && (
             <Button
               variant="primary"
@@ -427,7 +427,7 @@ export default function StockPage() {
   return (
     <Suspense
       fallback={
-        <div className="container mx-auto px-4 py-6 flex items-center justify-center">
+        <div className="container mx-auto sm:px-4 sm:py-6 flex items-center justify-center">
           <Spinner size="lg" />
         </div>
       }

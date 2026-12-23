@@ -381,7 +381,7 @@ function ProductForm({ mode, productId }: ProductFormProps) {
   // Auth check
   if (!user || !isAdmin()) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error">
           You do not have permission to {isEditing ? 'edit' : 'create'} products.
         </Alert>
@@ -409,7 +409,7 @@ function ProductForm({ mode, productId }: ProductFormProps) {
   // Error state for edit
   if (isEditing && productError) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="error" title="Error loading product">
           {productError.message}
         </Alert>
@@ -426,7 +426,7 @@ function ProductForm({ mode, productId }: ProductFormProps) {
   // Not found for edit
   if (isEditing && !product) {
     return (
-      <div className="container mx-auto px-4 py-6">
+      <div className="container mx-auto sm:px-4 sm:py-6">
         <Alert variant="warning" title="Product not found">
           The product you&apos;re trying to edit does not exist.
         </Alert>
@@ -443,11 +443,11 @@ function ProductForm({ mode, productId }: ProductFormProps) {
   }
 
   return (
-    <div className="container mx-auto px-4 py-6 max-w-4xl">
+    <div className="container mx-auto sm:px-4 sm:py-6 max-w-4xl">
       {/* Header */}
       <div className="flex items-center gap-4 mb-6">
-        <Link href={isEditing && productId ? `/products/${productId}` : '/products'}>
-          <Button variant="ghost" size="sm">
+        <Link tabIndex={-1} aria-label="Back to products" href={isEditing && productId ? `/products/${productId}` : '/products'}>
+          <Button aria-label="Back to products" variant="ghost" size="sm">
             <ArrowLeft className="w-4 h-4" />
           </Button>
         </Link>
@@ -557,7 +557,7 @@ function ProductForm({ mode, productId }: ProductFormProps) {
             />
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="products-new-category" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Category *
               </label>
               <Controller
@@ -576,7 +576,7 @@ function ProductForm({ mode, productId }: ProductFormProps) {
               />
             </div>
 
-            <Input
+            <Input id="products-new-category"
               label="Brand (Optional)"
               placeholder="e.g., DeWalt"
               error={errors.brand?.message}
@@ -630,10 +630,10 @@ function ProductForm({ mode, productId }: ProductFormProps) {
             </div>
 
             <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <label htmlFor="products-new-description" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Description (Optional)
               </label>
-              <textarea
+              <textarea id="products-new-description"
                 className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-yellow-400 focus:border-transparent resize-none"
                 rows={4}
                 placeholder="Detailed product description..."
@@ -713,9 +713,9 @@ function ProductForm({ mode, productId }: ProductFormProps) {
 
             {/* Real-time Profit Margin Display */}
             <div className="flex flex-col">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+              <p className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                 Profit Margin
-              </label>
+              </p>
               <div className={`
                 flex items-center gap-2 px-3 py-2 rounded-md border
                 ${profitMargin >= 20
@@ -771,13 +771,14 @@ function ProductForm({ mode, productId }: ProductFormProps) {
             {/* Tag input */}
             <div className="flex gap-2">
               <Input
+                aria-label="Add a tag"
                 placeholder="Add a tag..."
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 onKeyDown={handleTagKeyDown}
                 className="flex-1"
               />
-              <Button type="button" variant="secondary" onClick={handleAddTag}>
+              <Button aria-label="Add tag" type="button" variant="secondary" onClick={handleAddTag}>
                 <Plus className="w-4 h-4" />
               </Button>
             </div>
@@ -791,12 +792,12 @@ function ProductForm({ mode, productId }: ProductFormProps) {
                     className="inline-flex items-center gap-1 px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded text-sm"
                   >
                     {tag}
-                    <button
+                    <button aria-label="Remove tag"
                       type="button"
                       onClick={() => handleRemoveTag(tag)}
-                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200"
+                      className="-my-1 -mr-2 p-2 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200"
                     >
-                      <X className="w-3 h-3" />
+                      <X className="w-4 h-4" />
                     </button>
                   </span>
                 ))}

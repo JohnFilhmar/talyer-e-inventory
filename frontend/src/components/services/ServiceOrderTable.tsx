@@ -228,7 +228,7 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
                 className="hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors"
               >
                 <td className="px-4 py-3">
-                  <span className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <span className="whitespace-nowrap font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
                     {order.jobNumber}
                   </span>
                 </td>
@@ -259,12 +259,12 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
                 <td className="px-4 py-3">
                   {isPopulatedServiceUser(order.assignedTo) ? (
                     <span className="text-sm text-gray-600 dark:text-gray-400">
-                      {order.assignedTo.firstName} {order.assignedTo.lastName}
+                      {order.assignedTo.name}
                     </span>
                   ) : order.status !== 'completed' && order.status !== 'cancelled' && onAssignMechanic ? (
                     <button
                       onClick={() => onAssignMechanic(order)}
-                      className="text-sm text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
+                      className="min-h-8 text-sm font-medium text-black dark:text-gray-100 underline flex items-center gap-1"
                     >
                       <UserPlus className="w-3 h-3" />
                       Assign
@@ -286,7 +286,7 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
                   </Badge>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <span className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <span className="whitespace-nowrap text-sm font-medium text-gray-900 dark:text-gray-100">
                     {formatCurrency(order.totalAmount)}
                   </span>
                 </td>
@@ -302,13 +302,13 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
                 </td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-1">
-                    <Link href={`/services/${order._id}`}>
-                      <Button variant="secondary" size="sm">
+                    <Link aria-label="View job" href={`/services/${order._id}`}>
+                      <Button aria-label="View job" variant="secondary" size="sm">
                         <Eye className="w-4 h-4" />
                       </Button>
                     </Link>
-                    <Link href={`/services/${order._id}/invoice`}>
-                      <Button variant="secondary" size="sm">
+                    <Link aria-label="View invoice" href={`/services/${order._id}/invoice`}>
+                      <Button aria-label="View invoice" variant="secondary" size="sm">
                         <FileText className="w-4 h-4" />
                       </Button>
                     </Link>
@@ -324,8 +324,8 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
       <div className="lg:hidden divide-y divide-gray-200 dark:divide-gray-700">
         {orders.map((order) => (
           <div key={order._id} className="p-4 space-y-3">
-            <div className="flex items-start justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 wrap-anywhere">
                 <p className="font-mono text-sm font-medium text-gray-900 dark:text-gray-100">
                   {order.jobNumber}
                 </p>
@@ -344,13 +344,13 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
                 </p>
                 {isPopulatedServiceUser(order.assignedTo) && (
                   <p className="text-xs text-gray-500">
-                    {order.assignedTo.firstName} {order.assignedTo.lastName}
+                    {order.assignedTo.name}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant={getStatusVariant(order.status)} size="sm">
                   {getStatusLabel(order.status)}
@@ -367,7 +367,7 @@ const ServiceOrderTable: React.FC<ServiceOrderTableProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
               {!isPopulatedServiceUser(order.assignedTo) &&
                 order.status !== 'completed' &&
                 order.status !== 'cancelled' &&

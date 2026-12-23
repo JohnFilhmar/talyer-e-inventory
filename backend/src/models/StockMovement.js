@@ -121,7 +121,6 @@ stockMovementSchema.index({ branch: 1, createdAt: -1 });
 stockMovementSchema.index({ type: 1, createdAt: -1 });
 stockMovementSchema.index({ performedBy: 1, createdAt: -1 });
 stockMovementSchema.index({ createdAt: -1 });
-stockMovementSchema.index({ movementId: 1 });
 
 // Auto-generate movementId, atomically. See utils/sequence.js.
 //

@@ -92,7 +92,7 @@ export const LowStockAlert: React.FC<LowStockAlertProps> = ({
             return (
               <Link
                 key={stock._id}
-                href={`/stock?product=${typeof stock.product === 'string' ? stock.product : stock.product._id}`}
+                href={isPopulatedStockProduct(stock.product) ? `/stock?search=${encodeURIComponent(stock.product.sku)}` : '/stock'}
                 className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
               >
                 <div className="min-w-0 flex-1">

@@ -53,7 +53,7 @@ export function QuantityInput({ value, max, onChange, label }: QuantityInputProp
           }
           if (event.key === 'Escape') setDraft(null);
         }}
-        className="w-16 px-2 py-1 text-center font-medium border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-16 px-2 py-1.5 text-center font-medium border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
       {message && (
         <p role="alert" className="absolute left-1/2 top-full z-10 mt-1 -translate-x-1/2 whitespace-nowrap text-xs text-red-600 dark:text-red-400">

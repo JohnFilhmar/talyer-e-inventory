@@ -99,7 +99,7 @@ export const ProductImagePicker: React.FC<ProductImagePickerProps> = ({
 
   return (
     <div>
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+      <label htmlFor="product-image-picker-product-photos" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
         Product Photos (Optional)
       </label>
 
@@ -130,7 +130,7 @@ export const ProductImagePicker: React.FC<ProductImagePickerProps> = ({
           Take photo
         </button>
 
-        <input
+        <input id="product-image-picker-product-photos"
           ref={fileInputRef}
           type="file"
           accept={ALLOWED_TYPES.join(',')}

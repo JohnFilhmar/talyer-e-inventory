@@ -1406,3 +1406,65 @@ describe('Service API - mutating routes validate their input', () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe('Service lists people work from', () => {
+  const list = (path, token) => request(app).get(`/api/services${path}`).set('Authorization', `Bearer ${token}`);
+
+  it('orders my jobs urgent, high, normal, low, across pages', async () => {
+    const admin = await createTestAdmin();
+    const branch = await createTestBranch();
+    const mechanic = await createTestMechanic(branch._id);
+    for (const priority of ['normal', 'low', 'urgent', 'high']) {
+      await createTestServiceOrder(branch, mechanic.user, admin.user, { priority });
+    }
+
+    const first = await list('/my-jobs?limit=2', mechanic.token);
+    const second = await list('/my-jobs?limit=2&page=2', mechanic.token);
+    expect([...first.body.data, ...second.body.data].map((job) => job.priority)).toEqual(['urgent', 'high', 'normal', 'low']);
+    expect(first.body.pagination.total).toBe(4);
+
+    const sorted = await list(`?sortBy=priority&sortOrder=asc&branch=${branch._id}`, admin.token);
+    expect(sorted.body.data.map((job) => job.priority)).toEqual(['low', 'normal', 'high', 'urgent']);
+  });
+
+  it('filters my jobs by priority', async () => {
+    const admin = await createTestAdmin();
+    const branch = await createTestBranch();
+    const mechanic = await createTestMechanic(branch._id);
+    await createTestServiceOrder(branch, mechanic.user, admin.user, { priority: 'urgent' });
+    await createTestServiceOrder(branch, mechanic.user, admin.user, { priority: 'low' });
+
+    const res = await list('/my-jobs?priority=urgent', mechanic.token);
+    expect(res.body.data.map((job) => job.priority)).toEqual(['urgent']);
+    expect((await list('/my-jobs?priority=nope', mechanic.token)).status).toBe(400);
+  });
+
+  it('counts a date filter in Manila days, end day included', async () => {
+    const admin = await createTestAdmin();
+    const branch = await createTestBranch();
+    const job = await createTestServiceOrder(branch, null, admin.user);
+    // 23:30 on 10 March in Manila.
+    await ServiceOrder.collection.updateOne({ _id: job._id }, { $set: { createdAt: new Date('2026-03-10T15:30:00Z') } });
+
+    expect((await list('?startDate=2026-03-10&endDate=2026-03-10', admin.token)).body.data).toHaveLength(1);
+    expect((await list('?startDate=2026-03-11&endDate=2026-03-11', admin.token)).body.data).toHaveLength(0);
+  });
+
+  it('lets a salesperson list the active mechanics of their own branch only', async () => {
+    const branch = await createTestBranch();
+    const other = await createTestBranch({ code: 'BR002', name: 'Other' });
+    const mine = await createTestMechanic(branch._id);
+    const gone = await createTestMechanic(branch._id, { email: 'gone@example.com' });
+    await User.updateOne({ _id: gone.user._id }, { isActive: false });
+    const theirs = await createTestMechanic(other._id, { email: 'theirs@example.com' });
+    const salesperson = await createTestSalesperson(branch._id);
+    const admin = await createTestAdmin();
+
+    const res = await list('/mechanics', salesperson.token);
+    expect(res.status).toBe(200);
+    expect(res.body.data.map((user) => user._id)).toEqual([String(mine.user._id)]);
+    expect(res.body.data[0]).not.toHaveProperty('password');
+    expect((await list('/mechanics', admin.token)).body.data.map((user) => user._id).sort()).toEqual([String(mine.user._id), String(theirs.user._id)].sort());
+    expect((await list('/mechanics', mine.token)).status).toBe(403);
+  });
+});

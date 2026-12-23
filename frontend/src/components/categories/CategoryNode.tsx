@@ -63,19 +63,20 @@ export const CategoryNode: React.FC<CategoryNodeProps> = ({
       <div
         ref={attachHighlight}
         className={`
-          flex items-center gap-2 py-2 px-3 rounded-lg
+          flex flex-wrap sm:flex-nowrap items-center gap-2 py-2 px-3 rounded-lg
           hover:bg-gray-50 dark:hover:bg-gray-800
           transition-colors duration-150
           group
           ${highlightClass}
         `}
-        style={{ paddingLeft: `${level * 24 + 12}px` }}
+        // Capped so a deep branch of the tree cannot indent its name off a phone.
+        style={{ paddingLeft: `${Math.min(level, 4) * 16 + 8}px` }}
       >
         {/* Expand/Collapse button */}
         <button
           onClick={toggleExpand}
           className={`
-            w-6 h-6 flex items-center justify-center rounded
+            w-8 h-8 shrink-0 flex items-center justify-center rounded
             transition-colors duration-150
             ${hasChildren ? 'hover:bg-gray-200 dark:hover:bg-gray-700 cursor-pointer' : 'cursor-default opacity-0'}
           `}
@@ -93,7 +94,7 @@ export const CategoryNode: React.FC<CategoryNodeProps> = ({
 
         {/* Folder icon with optional color */}
         <div
-          className="flex items-center justify-center w-6 h-6"
+          className="flex shrink-0 items-center justify-center w-6 h-6"
           style={{ color: category.color ?? '#6B7280' }}
         >
           {isExpanded && hasChildren ? (
@@ -104,8 +105,8 @@ export const CategoryNode: React.FC<CategoryNodeProps> = ({
         </div>
 
         {/* Category name and code */}
-        <div className="flex-1 min-w-0">
-          <span className="font-medium text-gray-900 dark:text-gray-100 truncate">
+        <div className="flex-1 basis-1/2 min-w-0 wrap-anywhere">
+          <span className="font-medium text-gray-900 dark:text-gray-100">
             {category.name}
           </span>
           <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">
@@ -143,7 +144,7 @@ export const CategoryNode: React.FC<CategoryNodeProps> = ({
             meant they did not exist at all on a tablet — there is no hover on a
             touch screen, and a tablet on the counter is the primary device. */}
         {isAdmin && (
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 shrink-0 ml-auto">
             <button
               type="button"
               onClick={() => onAddChild?.(category)}
@@ -199,7 +200,7 @@ export const CategoryNode: React.FC<CategoryNodeProps> = ({
           {/* Vertical line connector */}
           <div
             className="absolute left-0 top-0 bottom-0 border-l-2 border-gray-200 dark:border-gray-700"
-            style={{ marginLeft: `${(level + 1) * 24 + 23}px` }}
+            style={{ marginLeft: `${Math.min(level + 1, 4) * 16 + 7}px` }}
           />
           {category.children!.map((child) => (
             <CategoryNode

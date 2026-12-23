@@ -115,3 +115,17 @@ body {
   border-radius: 9999px;
   animation: spin 1s linear infinite;
 }
+
+/* Long emails and part names wrap inside their box instead of pushing past it. */
+body {
+  overflow-wrap: break-word;
+}
+
+/* iOS Safari zooms the whole page when a focused field is under 16px. */
+@media (max-width: 767px) {
+  input:not([type='checkbox'], [type='radio']),
+  select,
+  textarea {
+    font-size: 1rem;
+  }
+}

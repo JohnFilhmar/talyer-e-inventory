@@ -170,12 +170,7 @@ export const TransferList: React.FC<TransferListProps> = ({
                   className="hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <Link
-                      href={`/stock/transfers/${transfer._id}`}
-                      className="font-medium text-yellow-600 dark:text-yellow-400 hover:underline"
-                    >
-                      {transfer.transferNumber}
-                    </Link>
+                    <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{transfer.transferNumber}</span>
                   </td>
                   <td className="px-6 py-4">
                     <Link
@@ -254,12 +249,7 @@ export const TransferList: React.FC<TransferListProps> = ({
           return (
             <div key={transfer._id} className="p-4">
               <div className="flex items-start justify-between mb-2">
-                <Link
-                  href={`/stock/transfers/${transfer._id}`}
-                  className="font-medium text-yellow-600 dark:text-yellow-400"
-                >
-                  {transfer.transferNumber}
-                </Link>
+                <span className="font-mono font-medium text-gray-900 dark:text-gray-100">{transfer.transferNumber}</span>
                 <Badge variant={statusConfig.variant} size="sm">
                   <StatusIcon className="w-3 h-3 mr-1" />
                   {statusConfig.label}
@@ -270,14 +260,14 @@ export const TransferList: React.FC<TransferListProps> = ({
                 {productName}
               </div>
 
-              <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400 mb-2">
-                <span>{fromBranch}</span>
-                <ArrowRight className="w-4 h-4" />
-                <span>{toBranch}</span>
-                <span className="ml-auto font-medium text-gray-900 dark:text-gray-100">
-                  Qty: {transfer.quantity}
-                </span>
-              </div>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm text-gray-600 dark:text-gray-400 mb-2">
+                <dt>From</dt>
+                <dd className="text-gray-900 dark:text-gray-100">{fromBranch}</dd>
+                <dt>To</dt>
+                <dd className="text-gray-900 dark:text-gray-100">{toBranch}</dd>
+                <dt>Quantity</dt>
+                <dd className="font-semibold text-gray-900 dark:text-gray-100">{transfer.quantity}</dd>
+              </dl>
 
               <div className="text-xs text-gray-500 dark:text-gray-400 mb-3">
                 {formatDate(transfer.createdAt)}

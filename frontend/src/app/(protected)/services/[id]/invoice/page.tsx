@@ -118,7 +118,7 @@ export default function ServiceInvoicePage() {
   const branchName = isPopulatedServiceBranch(order.branch) ? order.branch.name : 'Branch';
   const branchCode = isPopulatedServiceBranch(order.branch) ? order.branch.code : '';
   const mechanicName = isPopulatedServiceUser(order.assignedTo)
-    ? `${order.assignedTo.firstName} ${order.assignedTo.lastName}`
+    ? order.assignedTo.name
     : 'Unassigned';
 
   return (
@@ -178,7 +178,7 @@ export default function ServiceInvoicePage() {
                   Talyer-E Inventory System
                 </p>
               </div>
-              <div className="text-right">
+              <div className="sm:text-right print:text-right">
                 <p className="font-mono text-xl font-bold text-gray-900 wrap-break-word">
                   {order.jobNumber}
                 </p>
@@ -282,28 +282,29 @@ export default function ServiceInvoicePage() {
                 <table className="w-full border-collapse">
                   <thead>
                     <tr className="border-b-2 border-gray-300">
-                      <th className="py-3 text-left text-sm font-semibold text-gray-700">#</th>
-                      <th className="py-3 text-left text-sm font-semibold text-gray-700">Part</th>
-                      <th className="py-3 text-center text-sm font-semibold text-gray-700">Qty</th>
-                      <th className="py-3 text-right text-sm font-semibold text-gray-700">
+                      <th className="px-2 first:pl-0 last:pr-0 py-3 text-left text-sm font-semibold text-gray-700">#</th>
+                      <th className="px-2 first:pl-0 last:pr-0 py-3 text-left text-sm font-semibold text-gray-700">Part</th>
+                      <th className="px-2 first:pl-0 last:pr-0 py-3 text-center text-sm font-semibold text-gray-700">Qty</th>
+                      <th className="hidden sm:table-cell print:table-cell px-2 py-3 text-right text-sm font-semibold text-gray-700">
                         Unit Price
                       </th>
-                      <th className="py-3 text-right text-sm font-semibold text-gray-700">Amount</th>
+                      <th className="px-2 first:pl-0 last:pr-0 py-3 text-right text-sm font-semibold text-gray-700">Amount</th>
                     </tr>
                   </thead>
                   <tbody>
                     {order.partsUsed.map((part, index) => (
                       <tr key={index} className="border-b border-gray-200">
-                        <td className="py-3 text-sm text-gray-600">{index + 1}</td>
-                        <td className="py-3">
+                        <td className="px-2 first:pl-0 last:pr-0 py-3 text-sm text-gray-600">{index + 1}</td>
+                        <td className="px-2 first:pl-0 last:pr-0 py-3">
                           <p className="text-sm font-medium text-gray-900">{part.name}</p>
                           <p className="text-xs text-gray-500">SKU: {part.sku}</p>
+                      <p className="text-xs text-gray-500 sm:hidden print:hidden">{formatCurrency(part.unitPrice)} each</p>
                         </td>
-                        <td className="py-3 text-sm text-center text-gray-900">{part.quantity}</td>
-                        <td className="py-3 text-sm text-right text-gray-900">
+                        <td className="px-2 first:pl-0 last:pr-0 py-3 text-sm text-center text-gray-900">{part.quantity}</td>
+                        <td className="hidden sm:table-cell print:table-cell px-2 py-3 text-sm whitespace-nowrap text-right text-gray-900">
                           {formatCurrency(part.unitPrice)}
                         </td>
-                        <td className="py-3 text-sm text-right font-medium text-gray-900">
+                        <td className="px-2 first:pl-0 last:pr-0 py-3 text-sm whitespace-nowrap text-right font-medium text-gray-900">
                           {formatCurrency(part.total)}
                         </td>
                       </tr>
