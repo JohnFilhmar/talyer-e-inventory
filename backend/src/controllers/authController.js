@@ -7,6 +7,7 @@ import { isDebugEnvironment } from '../utils/environment.js';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { issueCsrfToken, clearCsrfToken } from '../middleware/csrf.js';
+import { recordSession } from '../utils/activity.js';
 
 // Cookie options for refresh token
 // The permissive values require an explicitly declared debug environment.
@@ -125,6 +126,7 @@ const login = asyncHandler(async (req, res) => {
 
   // Check if user is active
   if (!user.isActive) {
+    await recordSession('login_failed', user, req, 'Account is deactivated');
     return ApiResponse.error(res, 401, 'Account is deactivated');
   }
 
@@ -132,6 +134,7 @@ const login = asyncHandler(async (req, res) => {
   const isMatch = await user.comparePassword(password);
 
   if (!isMatch) {
+    await recordSession('login_failed', user, req);
     return ApiResponse.error(res, 401, 'Invalid credentials');
   }
 
@@ -145,6 +148,8 @@ const login = asyncHandler(async (req, res) => {
 
   // Set refresh token as httpOnly cookie
   setRefreshTokenCookie(res, refreshToken);
+
+  await recordSession('login', user, req);
 
   return ApiResponse.success(res, 200, 'Login successful', {
     user: {
@@ -225,6 +230,8 @@ const logout = asyncHandler(async (req, res) => {
     user.refreshToken = undefined;
     await user.save();
   }
+
+  await recordSession('logout', req.user, req);
 
   // Clear the httpOnly cookie
   clearRefreshTokenCookie(res);
@@ -312,6 +319,8 @@ const resetPassword = asyncHandler(async (req, res) => {
   // clear it; this path was the only one that did not.
   user.refreshToken = undefined;
   await user.save();
+
+  await recordSession('password_changed', user, req);
 
   return ApiResponse.success(res, 200, 'Password reset successful');
 });

@@ -26,6 +26,8 @@ import { useSalesOrder } from '@/hooks/useSales';
 import { useSalesListStore } from '@/stores/salesListStore';
 import { orderNeighbours } from '@/lib/sales/orderNeighbours';
 import { Button } from '@/components/ui/Button';
+import { RecordHistory } from '@/components/activity';
+import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/Spinner';
@@ -125,6 +127,7 @@ export default function OrderDetailPage() {
   const params = useParams();
   const router = useRouter();
   const orderId = params.id as string;
+  const { isAdmin } = useAuth();
 
   // Modal states
   const [showStatusModal, setShowStatusModal] = useState(false);
@@ -492,6 +495,8 @@ export default function OrderDetailPage() {
               )}
             </div>
           </div>
+
+          {isAdmin() && <RecordHistory recordId={order._id} version={order.updatedAt} />}
 
           {(order.voids?.length ?? 0) > 0 && (
             <div className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 p-4">

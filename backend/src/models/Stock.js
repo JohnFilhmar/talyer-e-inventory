@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 
 const stockSchema = new mongoose.Schema(
   {
@@ -143,6 +144,8 @@ stockSchema.methods.deductStock = async function(quantity, { allowNegative = fal
   this.reservedQuantity = Math.max(0, this.reservedQuantity - quantity);
   return await this.save();
 };
+
+stockSchema.plugin(recordsActivity, { entity: 'Stock' });
 
 const Stock = mongoose.model('Stock', stockSchema);
 

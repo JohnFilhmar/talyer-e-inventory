@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 
 const branchSchema = new mongoose.Schema(
   {
@@ -125,6 +126,8 @@ branchSchema.methods.getFullAddress = function() {
   const addr = this.address;
   return `${addr.street}, ${addr.city}, ${addr.province} ${addr.postalCode || ''}, ${addr.country}`.trim();
 };
+
+branchSchema.plugin(recordsActivity, { entity: 'Branch' });
 
 const Branch = mongoose.model('Branch', branchSchema);
 

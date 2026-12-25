@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 import { PHONE_REGEX, normalizePhoneNumber } from '../utils/phoneValidation.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { highestSuffix, nextIdentifier, yearKey } from '../utils/sequence.js';
@@ -236,6 +237,8 @@ serviceOrderSchema.pre('save', function () {
     }
   }
 });
+
+serviceOrderSchema.plugin(recordsActivity, { entity: 'ServiceOrder' });
 
 const ServiceOrder = mongoose.model('ServiceOrder', serviceOrderSchema);
 

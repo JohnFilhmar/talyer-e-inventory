@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 import { highestSuffix, nextIdentifier } from '../utils/sequence.js';
 import { SPEC_UNITS } from '../config/constants.js';
 // Imported for its side effect of registering the model, not for a binding.
@@ -278,6 +279,8 @@ productSchema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], function () {
     target.barcode = String(target.barcode).trim();
   }
 });
+
+productSchema.plugin(recordsActivity, { entity: 'Product' });
 
 const Product = mongoose.model('Product', productSchema);
 

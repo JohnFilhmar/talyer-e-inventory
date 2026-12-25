@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 import { highestSuffix, nextIdentifier, yearKey } from '../utils/sequence.js';
 
 const stockTransferSchema = new mongoose.Schema(
@@ -87,6 +88,8 @@ stockTransferSchema.pre('save', function () {
     throw new Error('Source and destination branches must be different');
   }
 });
+
+stockTransferSchema.plugin(recordsActivity, { entity: 'StockTransfer' });
 
 const StockTransfer = mongoose.model('StockTransfer', stockTransferSchema);
 

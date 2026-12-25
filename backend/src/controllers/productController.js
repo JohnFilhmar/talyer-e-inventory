@@ -4,6 +4,7 @@ import Category from '../models/Category.js';
 import { sendCompressedList } from '../utils/sendCompressed.js';
 import MotorcycleModel from '../models/MotorcycleModel.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { transactional } from '../utils/transaction.js';
 import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
 import { escapeRegex } from '../utils/regex.js';
@@ -438,7 +439,7 @@ export const createProduct = asyncHandler(async (req, res) => {
  * @route   PUT /api/products/:id
  * @access  Private (Admin only)
  */
-export const updateProduct = asyncHandler(async (req, res) => {
+export const updateProduct = transactional(async (req, res) => {
   const { id } = req.params;
 
   let product = await Product.findById(id);

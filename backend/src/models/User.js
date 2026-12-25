@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 
@@ -142,6 +143,8 @@ userSchema.methods.getResetPasswordToken = function () {
 
   return resetToken;
 };
+
+userSchema.plugin(recordsActivity, { entity: 'User' });
 
 const User = mongoose.model('User', userSchema);
 

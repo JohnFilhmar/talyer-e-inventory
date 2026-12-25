@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import Branch from '../models/Branch.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { transactional } from '../utils/transaction.js';
 import ApiResponse from '../utils/apiResponse.js';
 import { asEnum, asObjectId } from '../utils/narrowing.js';
 import { USER_ROLES } from '../config/constants.js';
@@ -114,7 +115,7 @@ const getUser = asyncHandler(async (req, res) => {
 // @desc    Create new user
 // @route   POST /api/users
 // @access  Private/Admin
-const createUser = asyncHandler(async (req, res) => {
+const createUser = transactional(async (req, res) => {
   const { name, email, password, role, branch } = req.body;
 
   // Check if user exists
@@ -171,7 +172,7 @@ const createUser = asyncHandler(async (req, res) => {
 // @desc    Update user
 // @route   PUT /api/users/:id
 // @access  Private/Admin
-const updateUser = asyncHandler(async (req, res) => {
+const updateUser = transactional(async (req, res) => {
   const { name, email, role, branch } = req.body;
   const userId = req.params.id;
   const currentUserId = req.user._id.toString();
@@ -257,7 +258,7 @@ const updateUser = asyncHandler(async (req, res) => {
 // @desc    Deactivate user
 // @route   PATCH /api/users/:id/deactivate
 // @access  Private/Admin
-const deactivateUser = asyncHandler(async (req, res) => {
+const deactivateUser = transactional(async (req, res) => {
   const userId = req.params.id;
   const currentUserId = req.user._id.toString();
 
@@ -294,7 +295,7 @@ const deactivateUser = asyncHandler(async (req, res) => {
 // @desc    Activate user
 // @route   PATCH /api/users/:id/activate
 // @access  Private/Admin
-const activateUser = asyncHandler(async (req, res) => {
+const activateUser = transactional(async (req, res) => {
   const userId = req.params.id;
 
   const user = await User.findById(userId);
@@ -323,7 +324,7 @@ const activateUser = asyncHandler(async (req, res) => {
 // @desc    Change user password (admin)
 // @route   PATCH /api/users/:id/password
 // @access  Private/Admin
-const changeUserPassword = asyncHandler(async (req, res) => {
+const changeUserPassword = transactional(async (req, res) => {
   const { newPassword } = req.body;
   const userId = req.params.id;
 

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 import { highestSuffix, nextIdentifier, yearKey } from '../utils/sequence.js';
 
 /**
@@ -148,6 +149,8 @@ stockMovementSchema.virtual('quantityDisplay').get(function () {
 // Ensure virtuals are included in JSON
 stockMovementSchema.set('toJSON', { virtuals: true });
 stockMovementSchema.set('toObject', { virtuals: true });
+
+stockMovementSchema.plugin(recordsActivity, { entity: 'StockMovement' });
 
 const StockMovement = mongoose.model('StockMovement', stockMovementSchema);
 

@@ -15,7 +15,6 @@ import { asObjectId, asEnum } from '../utils/narrowing.js';
 import { createdAtRange } from '../utils/reportingPeriod.js';
 import { transactional } from '../utils/transaction.js';
 import { sendCompressedList } from '../utils/sendCompressed.js';
-import logger from '../utils/logger.js';
 import { escapeRegex } from '../utils/regex.js';
 import { parseMotorcycleModelFilter } from '../utils/productSearch.js';
 
@@ -1595,7 +1594,7 @@ export const getSellableStock = asyncHandler(async (req, res) => {
  * Only this branch's row changes: the catalog price and other branches keep
  * theirs, and orders already made keep the price they were sold at.
  */
-export const updateStockPrice = asyncHandler(async (req, res) => {
+export const updateStockPrice = transactional(async (req, res) => {
   const { sellingPrice } = req.body;
 
   const stock = await Stock.findById(req.params.id);
@@ -1603,15 +1602,8 @@ export const updateStockPrice = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, 404, 'Stock record not found');
   }
 
-  const from = stock.sellingPrice;
   stock.sellingPrice = sellingPrice;
   await stock.save();
-
-  // Prices have no history table, so the log is the record of who changed one.
-  logger.info(
-    { stockId: String(stock._id), userId: String(req.user._id), from, to: sellingPrice },
-    'branch price changed'
-  );
   await CacheUtil.delPattern('cache:stock:*');
 
   await stock.populate([

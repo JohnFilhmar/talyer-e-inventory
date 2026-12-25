@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { highestSuffix, nextIdentifier, yearKey } from '../utils/sequence.js';
 
@@ -303,6 +304,8 @@ salesOrderSchema.pre('save', function () {
     }
   }
 });
+
+salesOrderSchema.plugin(recordsActivity, { entity: 'SalesOrder' });
 
 const SalesOrder = mongoose.model('SalesOrder', salesOrderSchema);
 

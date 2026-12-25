@@ -3,6 +3,7 @@ import express from 'express';
 import * as dbHandler from './setup/dbHandler.js';
 import { createTestAdmin, createTestMechanic, createTestSalesperson, createTestUser } from './setup/testHelpers.js';
 import Branch from '../src/models/Branch.js';
+import activityRoutes from '../src/routes/activityRoutes.js';
 import branchRoutes from '../src/routes/branchRoutes.js';
 import categoryRoutes from '../src/routes/categoryRoutes.js';
 import motorcycleModelRoutes from '../src/routes/motorcycleModelRoutes.js';
@@ -17,6 +18,7 @@ import userRoutes from '../src/routes/userRoutes.js';
 // from the routers themselves, so one added without a guard, or opened to a role
 // it was not meant for, fails here until this list says it is intended.
 const routers = {
+  activity: activityRoutes,
   branches: branchRoutes,
   categories: categoryRoutes,
   'motorcycle-models': motorcycleModelRoutes,
