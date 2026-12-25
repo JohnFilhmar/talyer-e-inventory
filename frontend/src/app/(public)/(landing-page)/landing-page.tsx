@@ -217,22 +217,6 @@ const HeroSection: React.FC = () => (
               Book Service
             </a>
           </div>
-          
-          {/* Stats */}
-          <div className="mt-12 grid grid-cols-3 gap-8">
-            <div>
-              <div className="text-3xl font-bold text-yellow-400">10K+</div>
-              <div className="text-sm text-gray-400">Products</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-yellow-400">5K+</div>
-              <div className="text-sm text-gray-400">Happy Customers</div>
-            </div>
-            <div>
-              <div className="text-3xl font-bold text-yellow-400">15+</div>
-              <div className="text-sm text-gray-400">Years Experience</div>
-            </div>
-          </div>
         </div>
         
         {/* Hero Image Placeholder */}
@@ -362,9 +346,7 @@ const AboutSection: React.FC = () => (
             About <span className="text-yellow-500">E-Talyer</span>
           </h2>
           <p className="mt-6 text-gray-600 leading-relaxed">
-            For over 15 years, E-Talyer has been the trusted name in automotive parts and services. 
-            What started as a small family-owned shop has grown into a comprehensive automotive center, 
-            serving thousands of satisfied customers.
+            E-Talyer sells motorcycle parts and repairs motorcycles, with parts and service in one place.
           </p>
           <p className="mt-4 text-gray-600 leading-relaxed">
             We pride ourselves on offering quality parts from trusted brands, competitive prices, 
@@ -425,11 +407,6 @@ const AboutSection: React.FC = () => (
             <svg className="w-24 h-24 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
             </svg>
-          </div>
-          {/* Inset on phones: the -right-6 offset put this badge 8px past a 320px screen. */}
-          <div className="absolute -bottom-6 right-0 md:-right-6 bg-yellow-400 text-black p-6 rounded-xl shadow-xl">
-            <div className="text-3xl font-bold">15+</div>
-            <div className="text-sm">Years of Service</div>
           </div>
         </div>
       </div>
@@ -530,7 +507,7 @@ export const Footer: React.FC = () => (
             </div>
           </div>
           <p className="mt-4 text-gray-400 text-sm">
-            Your trusted partner for quality motor parts and expert automotive services since 2010.
+            Your trusted partner for quality motor parts and expert automotive services.
           </p>
         </div>
         

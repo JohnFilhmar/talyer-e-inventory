@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 
 const supplierSchema = new mongoose.Schema(
   {
@@ -88,6 +89,8 @@ supplierSchema.pre('save', function () {
       .substring(0, 50);
   }
 });
+
+supplierSchema.plugin(recordsActivity, { entity: 'Supplier' });
 
 const Supplier = mongoose.model('Supplier', supplierSchema);
 

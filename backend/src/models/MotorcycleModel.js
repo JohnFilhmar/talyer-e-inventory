@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 
 /**
  * A motorcycle a product can fit. Products reference these many-to-many
@@ -139,6 +140,8 @@ motorcycleModelSchema.pre('save', function () {
     });
   }
 });
+
+motorcycleModelSchema.plugin(recordsActivity, { entity: 'MotorcycleModel' });
 
 const MotorcycleModel = mongoose.model('MotorcycleModel', motorcycleModelSchema);
 

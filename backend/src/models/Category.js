@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { recordsActivity } from '../utils/activity.js';
 
 const categorySchema = new mongoose.Schema(
   {
@@ -94,6 +95,8 @@ categorySchema.methods.getFullPath = async function() {
   
   return path.join(' > ');
 };
+
+categorySchema.plugin(recordsActivity, { entity: 'Category' });
 
 const Category = mongoose.model('Category', categorySchema);
 

@@ -1,6 +1,7 @@
 import Branch from '../models/Branch.js';
 import User from '../models/User.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import { transactional } from '../utils/transaction.js';
 import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
 import { escapeRegex } from '../utils/regex.js';
@@ -385,7 +386,7 @@ export const getBranchStats = asyncHandler(async (req, res) => {
  * @route   PATCH /api/branches/:id/allow-negative-stock
  * @access  Private (Admin only)
  */
-export const setAllowNegativeStock = asyncHandler(async (req, res) => {
+export const setAllowNegativeStock = transactional(async (req, res) => {
   const { id } = req.params;
 
   // $set on the one path, so the branch's other settings are left as they are.

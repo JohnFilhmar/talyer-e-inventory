@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useServiceOrder } from '@/hooks/useServices';
 import { Button } from '@/components/ui/Button';
+import { RecordHistory } from '@/components/activity';
 import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
@@ -168,7 +169,8 @@ export default function ServiceDetailPage() {
   const router = useRouter();
   const orderId = params.id as string;
   // The server lets a mechanic change a job's status and parts, not its payment or mechanic.
-  const isMechanic = useAuth().user?.role === 'mechanic';
+  const { user, isAdmin } = useAuth();
+  const isMechanic = user?.role === 'mechanic';
 
   // Modal states
   const [showAssignModal, setShowAssignModal] = useState(false);
@@ -720,6 +722,7 @@ export default function ServiceDetailPage() {
               )}
             </div>
           </div>
+          {isAdmin() && <RecordHistory recordId={order._id} version={order.updatedAt} />}
         </div>
       </div>
 
