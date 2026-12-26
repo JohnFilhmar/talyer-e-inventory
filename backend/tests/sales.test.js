@@ -1009,7 +1009,7 @@ describe('Sales Order Management', () => {
       expect(res.body.data.orders.pending).toBe(1);
     });
 
-    it('reports today and month revenue from completed orders only', async () => {
+    it('reports today and month revenue from completed and paid orders only', async () => {
       const admin = await createTestAdmin();
       const category = await createTestCategory();
       const branch = await createTestBranch();
@@ -1020,6 +1020,10 @@ describe('Sales Order Management', () => {
         status: 'completed',
         paymentStatus: 'paid',
       });
+      // The factory pays nothing, so the save hook leaves the order unpaid.
+      await SalesOrder.collection.updateOne({ _id: completed._id }, { $set: { 'payment.status': 'paid' } });
+      // Neither is one handed over but not paid for.
+      await createTestSalesOrder(branch, product, admin.user, { status: 'completed' });
       // Pending orders are not revenue — they have not been fulfilled.
       await createTestSalesOrder(branch, product, admin.user, { status: 'pending' });
 
@@ -1059,7 +1063,7 @@ describe('Sales Order Management', () => {
       // wrong reason if it were asserting the opposite.
       await SalesOrder.collection.updateOne(
         { _id: old._id },
-        { $set: { createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) } }
+        { $set: { createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), 'payment.status': 'paid' } }
       );
 
       const persisted = await SalesOrder.findById(old._id);

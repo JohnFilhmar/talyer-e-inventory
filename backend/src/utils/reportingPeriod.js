@@ -87,6 +87,17 @@ export const getReportingPeriodBounds = (timeZone, now = new Date()) => {
   };
 };
 
+/**
+ * The calendar day of an instant, as `2026-12-31`.
+ *
+ * @param {Date} instant
+ * @param {string} [timeZone] IANA name; REPORT_TIMEZONE or 'Asia/Manila' when omitted.
+ */
+export const calendarDay = (instant, timeZone = process.env.REPORT_TIMEZONE || 'Asia/Manila') => {
+  const { year, month, day } = partsInZone(instant, timeZone);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+};
+
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**

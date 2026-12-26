@@ -2,6 +2,8 @@
 
 import React from 'react';
 import type { BranchStats } from '@/types/branch';
+import type { SalesStats } from '@/types/sales';
+import { formatCurrency } from '@/types/service';
 import { Spinner } from '@/components/ui/Spinner';
 
 interface StatCardProps {
@@ -40,6 +42,8 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, subtitle, icon, isLoa
 
 interface BranchStatsGridProps {
   stats: BranchStats | null | undefined;
+  /** This branch's sales, from the same figures as the dashboard and reports. */
+  sales?: SalesStats;
   isLoading?: boolean;
 }
 
@@ -48,7 +52,7 @@ interface BranchStatsGridProps {
  * 
  * Displays branch statistics in a responsive grid
  */
-export const BranchStatsGrid: React.FC<BranchStatsGridProps> = ({ stats, isLoading }) => {
+export const BranchStatsGrid: React.FC<BranchStatsGridProps> = ({ stats, sales, isLoading }) => {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {/* Staff Stats */}
@@ -79,9 +83,9 @@ export const BranchStatsGrid: React.FC<BranchStatsGridProps> = ({ stats, isLoadi
 
       {/* Sales Stats */}
       <StatCard
-        title="Total Revenue"
-        value={stats ? `₱${stats.sales.totalRevenue.toLocaleString()}` : '—'}
-        subtitle={stats ? `${stats.sales.totalOrders} total orders` : undefined}
+        title="Sales this month"
+        value={sales ? formatCurrency(sales.revenue.month) : '—'}
+        subtitle={sales ? `${formatCurrency(sales.revenue.total)} in all` : undefined}
         isLoading={isLoading}
         icon={
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import SalesOrder from '../models/SalesOrder.js';
 import logger from '../utils/logger.js';
 import Stock from '../models/Stock.js';
@@ -14,6 +15,7 @@ import { asEnum, asObjectId, asRequestId } from '../utils/narrowing.js';
 import { giveBackStock, paidMessage, voidSalesOrder } from '../utils/salesVoid.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { refundSalesOrder, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
+import { netSales } from '../utils/salesReport.js';
 import { transactional } from '../utils/transaction.js';
 // The fields a list may be ordered by. `sortBy` is used as an object key, so an
 // allow-list is what keeps an arbitrary string out of that position; anything
@@ -571,6 +573,16 @@ export const updateSalesOrderPayment = transactional(async (req, res) => {
     return ApiResponse.error(res, 400, 'Cannot update payment for a cancelled order');
   }
 
+  // The sale is on the books. Taking money back out of it is a refund, and a
+  // correction is for an admin.
+  if (
+    order.status === 'completed' &&
+    ['paid', 'refunded'].includes(order.payment.status) &&
+    req.user.role !== USER_ROLES.ADMIN
+  ) {
+    return ApiResponse.error(res, 403, 'This sale is completed and paid. Only an admin can change its payment');
+  }
+
   if (amountPaid !== undefined) {
     order.payment.amountPaid = amountPaid;
   }
@@ -728,6 +740,8 @@ export const getSalesStatistics = asyncHandler(async (req, res) => {
   // into the filter as null rather than rejecting, so the range would silently
   // stop meaning what it says.
   const createdAt = createdAtRange(startDate, endDate, reportTimeZone());
+  // An aggregation does not turn a branch id string into an ObjectId.
+  const scope = query.branch ? { branch: new mongoose.Types.ObjectId(String(query.branch)) } : {};
   if (createdAt) query.createdAt = createdAt;
 
   // "Today" and "this month" are wall-clock concepts, so they need a timezone.
@@ -739,36 +753,24 @@ export const getSalesStatistics = asyncHandler(async (req, res) => {
     reportTimeZone()
   );
 
-  // Revenue is net of refunds (GAP-050): a refund is reported in the same
-  // sales data as the sale, against the period the sale was made in.
-  const netTotal = { $subtract: ['$total', { $ifNull: ['$refundedAmount', 0] }] };
-  const revenueSince = (since) =>
-    SalesOrder.aggregate([
-      { $match: { ...query, status: 'completed', createdAt: { $gte: since } } },
-      { $group: { _id: null, total: { $sum: netTotal } } }
-    ]);
-
   const [
     totalOrders,
     completedOrders,
     cancelledOrders,
     pendingOrders,
-    totalRevenue,
+    allSales,
     paidOrders,
-    todayRevenue,
-    monthRevenue
+    salesToday,
+    salesThisMonth
   ] = await Promise.all([
     SalesOrder.countDocuments(query),
     SalesOrder.countDocuments({ ...query, status: 'completed' }),
     SalesOrder.countDocuments({ ...query, status: 'cancelled' }),
     SalesOrder.countDocuments({ ...query, status: 'pending' }),
-    SalesOrder.aggregate([
-      { $match: { ...query, status: 'completed' } },
-      { $group: { _id: null, total: { $sum: netTotal }, refunded: { $sum: { $ifNull: ['$refundedAmount', 0] } }, refundedOrders: { $sum: { $cond: [{ $gt: [{ $ifNull: ['$refundedAmount', 0] }, 0] }, 1, 0] } } } }
-    ]),
+    netSales(scope, createdAt),
     SalesOrder.countDocuments({ ...query, 'payment.status': 'paid' }),
-    revenueSince(startOfToday),
-    revenueSince(startOfMonth)
+    netSales(scope, { $gte: startOfToday }),
+    netSales(scope, { $gte: startOfMonth })
   ]);
 
   const statistics = {
@@ -780,21 +782,16 @@ export const getSalesStatistics = asyncHandler(async (req, res) => {
       processing: totalOrders - completedOrders - cancelledOrders - pendingOrders
     },
     revenue: {
-      total: totalRevenue.length > 0 ? totalRevenue[0].total : 0,
-      today: todayRevenue.length > 0 ? todayRevenue[0].total : 0,
-      month: monthRevenue.length > 0 ? monthRevenue[0].total : 0,
-      averageOrderValue: completedOrders > 0
-        ? (totalRevenue.length > 0 ? totalRevenue[0].total : 0) / completedOrders
-        : 0
+      total: allSales.net,
+      today: salesToday.net,
+      month: salesThisMonth.net,
+      averageOrderValue: allSales.orders > 0 ? allSales.net / allSales.orders : 0
     },
     payment: {
       paidOrders,
       pendingPayment: totalOrders - paidOrders
     },
-    refunds: {
-      orders: totalRevenue.length > 0 ? totalRevenue[0].refundedOrders : 0,
-      amount: totalRevenue.length > 0 ? totalRevenue[0].refunded : 0
-    }
+    refunds: allSales.refunds
   };
 
   return ApiResponse.success(res, 200, 'Sales statistics retrieved successfully', statistics);
@@ -877,7 +874,7 @@ export const createSalesOrderVoid = transactional(async (req, res) => {
     return ApiResponse.error(res, 400, 'Each voided item needs an item id and a quantity');
   }
 
-  const order = await SalesOrder.findById(orderId);
+  const order = await SalesOrder.findById(orderId).select('+items.unitCost');
   if (!order) {
     return ApiResponse.error(res, 404, 'Sales order not found');
   }

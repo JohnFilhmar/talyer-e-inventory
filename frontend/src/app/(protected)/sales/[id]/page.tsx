@@ -154,8 +154,10 @@ export default function OrderDetailPage() {
   // Check if payment can be updated
   const canUpdatePayment = useMemo(() => {
     if (!order) return false;
-    return order.status !== 'cancelled' && order.payment.status !== 'refunded';
-  }, [order]);
+    if (order.status === 'cancelled' || order.payment.status === 'refunded') return false;
+    // A finished sale is on the books; the server refuses anyone but an admin.
+    return isAdmin() || order.status !== 'completed' || order.payment.status !== 'paid';
+  }, [order, isAdmin]);
 
   if (isLoading) {
     return (

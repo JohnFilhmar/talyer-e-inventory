@@ -1,6 +1,6 @@
 # Sales reports per branch
 
-Status: waiting for John's approval.
+Status: approved by John on 2026-12-26.
 
 ## Why
 
@@ -84,7 +84,7 @@ Scheduled or emailed reports, spreadsheet files, charts, service jobs, rent and 
     JMS 2
       No sales recorded
 
-    By day       date, orders, items, net, profit
+    By day       days with sales or refunds: orders, items, net, profit
     Items sold   product, units, sales, cost, profit
     Orders       opens each order
 

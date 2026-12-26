@@ -100,10 +100,6 @@ export interface BranchStats {
     totalProducts: number;
     lowStockItems: number;
   };
-  sales: {
-    totalOrders: number;
-    totalRevenue: number;
-  };
 }
 
 /**

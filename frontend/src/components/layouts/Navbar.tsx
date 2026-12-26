@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { History } from 'lucide-react';
+import { BarChart3, History } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { canOpenPage } from '@/lib/auth/pageAccess';
 import { useOutboxQueue } from '@/hooks/useOutboxQueue';
@@ -96,6 +96,11 @@ const navItems: NavItem[] = [
     ),
   },
   {
+    label: 'Reports',
+    href: '/reports',
+    icon: <BarChart3 className="w-5 h-5" />,
+  },
+  {
     label: 'Activity',
     href: '/activity',
     icon: <History className="w-5 h-5" />,
@@ -130,7 +135,6 @@ const navItems: NavItem[] = [
   },
   // Additional nav items will be added in future phases:
   // - Customers
-  // - Reports
 ];
 
 /**
@@ -179,7 +183,7 @@ export const Navbar: React.FC = () => {
   const isSyncActive = pathname.startsWith('/sync');
 
   return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50 print:hidden">
       {/* min-w-0 lets the flex children shrink instead of forcing the bar —
           and therefore the whole document — wider than the viewport. Without
           it, an overflowing nav pushes the page sideways and every centred
