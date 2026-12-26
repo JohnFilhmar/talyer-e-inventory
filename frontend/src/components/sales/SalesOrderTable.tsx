@@ -11,6 +11,7 @@ import {
   type SalesOrder,
   type OrderStatus,
   type PaymentStatus,
+  hasPendingRefund,
   isPopulatedOrderBranch,
   canChangeOrderStatus,
   formatPhoneDisplay,
@@ -296,6 +297,7 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
                   <Badge variant={getPaymentStatusVariant(order.payment.status)} size="sm">
                     {getPaymentStatusLabel(order.payment.status)}
                   </Badge>
+                  {hasPendingRefund(order) && <Badge variant="warning" size="sm" className="mt-1">Refund waiting</Badge>}
                 </td>
                 <td className="px-4 py-3 text-center">
                   <Badge variant={getOrderStatusVariant(order.status)} size="sm">
@@ -361,13 +363,14 @@ export const SalesOrderTable: React.FC<SalesOrderTableProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant={getOrderStatusVariant(order.status)} size="sm">
                   {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
                 </Badge>
                 <Badge variant={getPaymentStatusVariant(order.payment.status)} size="sm">
                   {getPaymentStatusLabel(order.payment.status)}
                 </Badge>
+                {hasPendingRefund(order) && <Badge variant="warning" size="sm">Refund waiting</Badge>}
               </div>
               <span className="text-xs text-gray-500">
                 {formatDate(order.createdAt)}

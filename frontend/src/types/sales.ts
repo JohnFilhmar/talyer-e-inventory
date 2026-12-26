@@ -189,6 +189,8 @@ export interface SalesOrder {
   voids?: OrderVoid[];
   /** Refunds against this order, oldest first (GAP-050). */
   refunds?: OrderRefund[];
+  /** Refunds salespeople asked for, oldest first. At most one is pending. */
+  refundRequests?: RefundRequest[];
   refundedAmount?: number;
   refundStatus?: RefundStatus;
   createdAt: string;
@@ -216,8 +218,38 @@ export interface OrderRefund {
   items: OrderRefundItem[];
   amount: number;
   reason?: string;
-  processedBy: string;
+  processedBy: { _id: string; name: string } | string;
   createdAt: string;
+}
+
+/** A refund a salesperson asked for. Nothing moves until an admin approves it. */
+export interface RefundRequest {
+  _id: string;
+  items: OrderRefundItem[];
+  amount: number;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestedBy: { _id: string; name: string } | string;
+  reviewedBy?: { _id: string; name: string } | string;
+  reviewedAt?: string;
+  reviewNote?: string;
+  createdAt: string;
+}
+
+/** Body of POST /sales/:id/refund-requests/:requestId/review. A rejection needs a note. */
+export interface ReviewRefundPayload {
+  decision: 'approved' | 'rejected';
+  note?: string;
+}
+
+/** The name behind a person reference, which some responses send as a bare id. */
+export function personName(person: { name: string } | string | undefined): string {
+  return typeof person === 'object' ? person.name : 'a staff member';
+}
+
+/** Whether a refund on this order is waiting for an admin. */
+export function hasPendingRefund(order: Pick<SalesOrder, 'refundRequests'>): boolean {
+  return order.refundRequests?.some(({ status }) => status === 'pending') ?? false;
 }
 
 /** Units taken off an order, or the whole order, before it was completed and paid. */
@@ -334,6 +366,8 @@ export interface SalesOrderListParams {
   branch?: string;
   status?: OrderStatus;
   paymentStatus?: PaymentStatus;
+  /** Only orders with a refund waiting for an admin. */
+  refundRequest?: 'pending';
   startDate?: string;
   endDate?: string;
   search?: string;

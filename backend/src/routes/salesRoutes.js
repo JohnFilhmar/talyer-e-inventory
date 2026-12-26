@@ -11,6 +11,7 @@ import {
   getSalesOrderInvoice,
   getSalesStatistics,
   createSalesOrderRefund,
+  reviewSalesOrderRefund,
   createSalesOrderVoid
 } from '../controllers/salesController.js';
 import { protect, authorize } from '../middleware/auth.js';
@@ -97,6 +98,14 @@ const refundValidation = [
   validate
 ];
 
+const reviewRefundValidation = [
+  param('id').isMongoId().withMessage('Valid order ID is required'),
+  param('requestId').isMongoId().withMessage('Valid request ID is required'),
+  body('decision').isIn(['approved', 'rejected']).withMessage('Decision must be approved or rejected'),
+  body('note').optional().isString().trim().isLength({ max: 500 }).withMessage('Note cannot exceed 500 characters'),
+  validate
+];
+
 const mongoIdValidation = [
   param('id').isMongoId().withMessage('Valid order ID is required'),
   validate
@@ -109,6 +118,7 @@ const listOrdersValidation = [
   idRule('branch'),
   enumRule('status', Object.values(ORDER_STATUS)),
   enumRule('paymentStatus', Object.values(PAYMENT_STATUS)),
+  enumRule('refundRequest', ['pending']),
   textRule('search'),
   enumRule('sortBy', SALES_SORT_FIELDS),
   enumRule('sortOrder', ['asc', 'desc']),
@@ -215,7 +225,17 @@ router.post(
   createSalesOrderVoid
 );
 
-// POST /api/sales/:id/refunds - Refund some or all of a paid order (GAP-050)
+// POST /api/sales/:id/refund-requests/:requestId/review - Approve or reject a requested refund
+router.post(
+  '/:id/refund-requests/:requestId/review',
+  protect,
+  authorize(USER_ROLES.ADMIN),
+  reviewRefundValidation,
+  reviewSalesOrderRefund
+);
+
+// POST /api/sales/:id/refunds - Refund some or all of a paid order (GAP-050).
+// A salesperson's becomes a request for an admin to review.
 router.post(
   '/:id/refunds',
   protect,

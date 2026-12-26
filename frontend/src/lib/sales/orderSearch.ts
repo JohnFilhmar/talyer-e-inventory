@@ -1,5 +1,5 @@
 import { matchesQuery, rankByQuery } from '@/lib/search/rankByQuery';
-import type { OrderItem, SalesOrder, SalesOrderListParams } from '@/types/sales';
+import { hasPendingRefund, type OrderItem, type SalesOrder, type SalesOrderListParams } from '@/types/sales';
 
 /** The shops' timezone; the API reads picked dates in it too. */
 const SHOP_TIME_ZONE = 'Asia/Manila';
@@ -53,6 +53,7 @@ export function matchesOrderFilters(order: SalesOrder, params: SalesOrderListPar
   if (params.branch && idOf(order.branch) !== params.branch) return false;
   if (params.status && order.status !== params.status) return false;
   if (params.paymentStatus && order.payment.status !== params.paymentStatus) return false;
+  if (params.refundRequest && !hasPendingRefund(order)) return false;
   const day = toShopDay(new Date(order.createdAt));
   if (params.startDate && day < params.startDate) return false;
   if (params.endDate && day > params.endDate) return false;

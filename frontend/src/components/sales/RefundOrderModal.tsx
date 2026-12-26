@@ -4,7 +4,9 @@ import React, { useMemo, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { useAuth } from '@/hooks/useAuth';
 import { useRefundOrder } from '@/hooks/useSales';
+import { apiErrorMessage } from '@/lib/apiErrorMessage';
 import {
   refundableQuantities,
   type RefundDisposition,
@@ -26,7 +28,8 @@ const formatCurrency = (amount: number): string =>
   new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(amount);
 
 /**
- * Refund some or all of a completed, paid order (GAP-050).
+ * Refund some or all of a completed, paid order (GAP-050). From anyone but an
+ * admin this sends a request, and an admin decides.
  *
  * Each line takes a quantity up to what is still refundable and a disposition:
  * sellable goes back into stock, discarded is written off, for instance when the
@@ -38,6 +41,7 @@ export const RefundOrderModal: React.FC<RefundOrderModalProps> = ({ isOpen, onCl
   const [choices, setChoices] = useState<Record<string, LineChoice>>({});
   const [reason, setReason] = useState('');
   const refundMutation = useRefundOrder();
+  const isRequest = !useAuth().isAdmin();
 
   const choiceFor = (itemId: string): LineChoice =>
     choices[itemId] ?? { quantity: 0, disposition: 'sellable' };
@@ -84,10 +88,10 @@ export const RefundOrderModal: React.FC<RefundOrderModalProps> = ({ isOpen, onCl
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={handleClose} title={`Refund #${order.orderNumber}`} size="lg" showCloseButton>
+    <Modal isOpen={isOpen} onClose={handleClose} title={`${isRequest ? 'Request refund' : 'Refund'} #${order.orderNumber}`} size="lg" showCloseButton>
       <form onSubmit={handleSubmit} className="space-y-4 p-4">
         {refundMutation.error && (
-          <Alert variant="error">{(refundMutation.error as Error).message}</Alert>
+          <Alert variant="error">{apiErrorMessage(refundMutation.error, 'The refund was not saved.')}</Alert>
         )}
 
         <div className="space-y-3">
@@ -141,11 +145,12 @@ export const RefundOrderModal: React.FC<RefundOrderModalProps> = ({ isOpen, onCl
         </div>
 
         <label className="block text-sm font-medium text-black">
-          Reason or notes
+          {isRequest ? 'Reason, for the admin who decides' : 'Reason or notes'}
           <textarea
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             maxLength={500}
+            required={isRequest}
             rows={2}
             placeholder="e.g. wrong size, manufacturer defect"
             className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-base focus:border-yellow-400 focus:outline-none"
@@ -157,7 +162,9 @@ export const RefundOrderModal: React.FC<RefundOrderModalProps> = ({ isOpen, onCl
           <span className="font-bold text-black">{formatCurrency(estimate)}</span>
         </div>
         <p className="text-xs text-gray-500">
-          The final amount is calculated by the server and recorded against this branch.
+          {isRequest
+            ? 'This sends a request. Do not give the money back until an admin approves.'
+            : 'The final amount is calculated by the server and recorded against this branch.'}
         </p>
 
         <div className="flex flex-col-reverse gap-2 md:flex-row md:justify-end">
@@ -168,9 +175,9 @@ export const RefundOrderModal: React.FC<RefundOrderModalProps> = ({ isOpen, onCl
             type="submit"
             variant="primary"
             isLoading={refundMutation.isPending}
-            disabled={selected.length === 0}
+            disabled={selected.length === 0 || (isRequest && !reason.trim())}
           >
-            Record refund
+            {isRequest ? 'Send for approval' : 'Record refund'}
           </Button>
         </div>
       </form>

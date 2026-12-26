@@ -31,13 +31,14 @@ import { useAuth } from '@/hooks/useAuth';
 import { Badge } from '@/components/ui/Badge';
 import { Alert } from '@/components/ui/Alert';
 import { Spinner } from '@/components/ui/Spinner';
-import { UpdateStatusModal, UpdatePaymentModal, RefundOrderModal, VoidOrderModal } from '@/components/sales';
+import { UpdateStatusModal, UpdatePaymentModal, RefundOrderModal, RefundRequests, VoidOrderModal } from '@/components/sales';
 import {
   type OrderStatus,
   type PaymentStatus,
   canChangeOrderStatus,
   formatPhoneDisplay,
   canVoidOrder,
+  hasPendingRefund,
   isPopulatedOrderBranch,
   isPopulatedOrderUser,
   isPopulatedOrderProduct,
@@ -148,8 +149,10 @@ export default function OrderDetailPage() {
   // Refundable: completed, paid, and not already fully refunded (GAP-050).
   const canRefund = useMemo(() => {
     if (!order) return false;
+    // One waiting request at a time; an admin can still refund outright.
+    if (hasPendingRefund(order) && !isAdmin()) return false;
     return order.status === 'completed' && order.payment.status === 'paid' && order.refundStatus !== 'full';
-  }, [order]);
+  }, [order, isAdmin]);
 
   // Check if payment can be updated
   const canUpdatePayment = useMemo(() => {
@@ -260,7 +263,7 @@ export default function OrderDetailPage() {
           {canRefund && (
             <Button variant="secondary" onClick={() => setShowRefundModal(true)}>
               <RotateCcw className="w-4 h-4 mr-2" />
-              Refund
+              {isAdmin() ? 'Refund' : 'Request Refund'}
             </Button>
           )}
           <Link href={`/sales/${orderId}/invoice`}>
@@ -277,6 +280,8 @@ export default function OrderDetailPage() {
           </Link>
         </div>
       </div>
+
+      <RefundRequests order={order} />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column - Order Info & Items */}
@@ -548,6 +553,9 @@ export default function OrderDetailPage() {
                       ))}
                     </ul>
                     {refund.reason && <p className="mt-1 text-xs text-gray-500">{refund.reason}</p>}
+                    {typeof refund.processedBy === 'object' && (
+                      <p className="mt-1 text-xs text-gray-500">Recorded by {refund.processedBy.name}</p>
+                    )}
                   </div>
                 ))}
               </div>

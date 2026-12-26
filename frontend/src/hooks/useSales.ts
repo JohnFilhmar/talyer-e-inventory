@@ -13,6 +13,7 @@ import type {
   UpdatePaymentPayload,
   SalesOrderListParams,
   RefundOrderPayload,
+  ReviewRefundPayload,
   VoidOrderPayload,
   OrderBranch,
 } from '@/types/sales';
@@ -399,10 +400,7 @@ export function useVoidOrder() {
 }
 
 /**
- * Hook to cancel an order
- */
-/**
- * Record a refund. Refunds return stock and change revenue, so the stock
+ * Record a refund, or ask for one when not an admin. Refunds return stock and change revenue, so the stock
  * and statistics queries are invalidated along with the order.
  */
 export function useRefundOrder() {
@@ -421,6 +419,25 @@ export function useRefundOrder() {
   });
 }
 
+/** Approve or reject a requested refund. Approving moves stock and revenue, as a refund does. */
+export function useReviewRefund() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orderId, requestId, ...payload }: { orderId: string; requestId: string } & ReviewRefundPayload) =>
+      salesService.reviewRefund(orderId, requestId, payload),
+    onSuccess: (order) => {
+      queryClient.setQueryData(salesKeys.detail(order._id), order);
+      queryClient.invalidateQueries({ queryKey: salesKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: salesKeys.stats() });
+      queryClient.invalidateQueries({ queryKey: ['stock'] });
+    },
+  });
+}
+
+/**
+ * Hook to cancel an order
+ */
 export function useCancelOrder() {
   const queryClient = useQueryClient();
 
