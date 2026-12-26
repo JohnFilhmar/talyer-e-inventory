@@ -7,6 +7,8 @@ export const ACTIVITY_ACTIONS = [
   'status_changed',
   'payment',
   'refund',
+  'refund_requested',
+  'refund_rejected',
   'void',
   'price_changed',
   'stock_added',

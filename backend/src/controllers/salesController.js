@@ -14,7 +14,7 @@ import { canAccessBranch } from '../utils/branchScope.js';
 import { asEnum, asObjectId, asRequestId } from '../utils/narrowing.js';
 import { giveBackStock, paidMessage, voidSalesOrder } from '../utils/salesVoid.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
-import { refundSalesOrder, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
+import { refundSalesOrder, requestRefund, reviewRefundRequest, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
 import { netSales } from '../utils/salesReport.js';
 import { transactional } from '../utils/transaction.js';
 // The fields a list may be ordered by. `sortBy` is used as an object key, so an
@@ -55,6 +55,10 @@ import { allWordsFilter } from '../utils/textSearch.js';
 const resolveBranchId = (branchRef) =>
   branchRef?._id ? branchRef._id.toString() : branchRef?.toString();
 
+/** Who recorded, asked for and decided each refund, by name. */
+const REFUND_PEOPLE = ['refunds.processedBy', 'refundRequests.requestedBy', 'refundRequests.reviewedBy']
+  .map((path) => ({ path, select: 'name' }));
+
 /**
  * @desc    Get all sales orders with filters
  * @route   GET /api/sales
@@ -65,6 +69,7 @@ export const getSalesOrders = asyncHandler(async (req, res) => {
     branch,
     status,
     paymentStatus,
+    refundRequest,
     search,
     sortBy = 'createdAt',
     sortOrder = 'desc',
@@ -89,6 +94,10 @@ export const getSalesOrders = asyncHandler(async (req, res) => {
 
   if (paymentStatus) {
     query['payment.status'] = paymentStatus;
+  }
+
+  if (refundRequest) {
+    query['refundRequests.status'] = asEnum(refundRequest, ['pending']);
   }
 
   const createdAt = createdAtRange(startDate, endDate, reportTimeZone());
@@ -144,6 +153,7 @@ export const getSalesOrder = asyncHandler(async (req, res) => {
     .populate('branch', 'name code address contact')
     .populate('processedBy', 'name email')
     .populate('voids.processedBy', 'name')
+    .populate(REFUND_PEOPLE)
     .populate('items.product', 'sku name brand images');
 
   if (!order) {
@@ -797,8 +807,20 @@ export const getSalesStatistics = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, 200, 'Sales statistics retrieved successfully', statistics);
 });
 
+/** The order as the refund endpoints answer it, once anything cached is dropped. */
+const afterRefund = async (orderId) => {
+  await CacheUtil.delPattern('cache:sales:*');
+  await CacheUtil.delPattern('cache:stock:*');
+  return SalesOrder.findById(orderId)
+    .populate('branch', 'name code')
+    .populate('processedBy', 'name')
+    .populate(REFUND_PEOPLE)
+    .populate('items.product', 'sku name brand');
+};
+
 /**
- * @desc    Refund some or all of a completed, paid sales order (GAP-050)
+ * @desc    Refund some or all of a completed, paid sales order (GAP-050). From
+ *          anyone but an admin it is a request that waits for one.
  * @route   POST /api/sales/:id/refunds
  * @access  Private (Admin, Salesperson)
  */
@@ -828,6 +850,14 @@ export const createSalesOrderRefund = transactional(async (req, res) => {
     return ApiResponse.error(res, 403, 'Access denied to this order');
   }
 
+  if (req.user.role !== USER_ROLES.ADMIN) {
+    const request = await requestRefund(order, { items, reason }, req.user);
+    return ApiResponse.success(res, 202, 'Refund sent to an admin for approval', {
+      order: await afterRefund(order._id),
+      request,
+    });
+  }
+
   let refund;
   try {
     refund = await refundSalesOrder(order, { items, reason }, req.user);
@@ -841,15 +871,25 @@ export const createSalesOrderRefund = transactional(async (req, res) => {
     throw error;
   }
 
-  await CacheUtil.delPattern('cache:sales:*');
-  await CacheUtil.delPattern('cache:stock:*');
+  return ApiResponse.success(res, 201, 'Refund recorded', { order: await afterRefund(order._id), refund });
+});
 
-  const updated = await SalesOrder.findById(order._id)
-    .populate('branch', 'name code')
-    .populate('processedBy', 'name')
-    .populate('items.product', 'sku name brand');
+/**
+ * @desc    Approve or reject a refund a salesperson asked for
+ * @route   POST /api/sales/:id/refund-requests/:requestId/review
+ * @access  Private (Admin only)
+ */
+export const reviewSalesOrderRefund = transactional(async (req, res) => {
+  const orderId = asObjectId(req.params.id);
+  const requestId = asObjectId(req.params.requestId);
+  const order = orderId && (await SalesOrder.findById(orderId));
+  if (!order) return ApiResponse.error(res, 404, 'Sales order not found');
 
-  return ApiResponse.success(res, 201, 'Refund recorded', { order: updated, refund });
+  const approve = req.body.decision === 'approved';
+  // A refusal thrown here rolls the transaction back and answers its message.
+  await reviewRefundRequest(order, { requestId, approve, note: req.body.note || undefined }, req.user);
+
+  return ApiResponse.success(res, 200, approve ? 'Refund approved' : 'Refund rejected', await afterRefund(order._id));
 });
 
 /**

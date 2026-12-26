@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { Alert } from '@/components/ui/Alert';
 import {
+  PendingRefundsNotice,
   SalesStatsCards,
   SalesFilters,
   SalesOrderTable,
@@ -34,6 +35,7 @@ interface SalesUrlFilters extends Record<string, unknown> {
   branch: string;
   status: OrderStatus | '';
   paymentStatus: PaymentStatus | '';
+  refundRequest: 'pending' | '';
   startDate: string;
   endDate: string;
   sortBy: string;
@@ -46,6 +48,7 @@ const SALES_FILTER_DEFAULTS: SalesUrlFilters = {
   branch: '',
   status: '',
   paymentStatus: '',
+  refundRequest: '',
   startDate: '',
   endDate: '',
   sortBy: 'createdAt',
@@ -65,6 +68,7 @@ const SALES_FILTER_PARSERS = {
   branch: (raw: string) => (/^[0-9a-fA-F]{24}$/.test(raw) ? raw : ''),
   status: (raw: string) => ORDER_STATUS_OPTIONS.find((option) => option.value === raw)?.value ?? '',
   paymentStatus: (raw: string) => PAYMENT_STATUS_OPTIONS.find((option) => option.value === raw)?.value ?? '',
+  refundRequest: (raw: string) => (raw === 'pending' ? raw : ''),
   startDate: dateOrBlank,
   endDate: dateOrBlank,
   sortBy: (raw: string) => (SORT_FIELDS.includes(raw) ? raw : 'createdAt'),
@@ -98,6 +102,7 @@ function SalesPageContent() {
       search: view.search.trim() || undefined,
       status: view.status || undefined,
       paymentStatus: view.paymentStatus || undefined,
+      refundRequest: view.refundRequest || undefined,
       startDate: view.startDate || undefined,
       endDate: view.endDate || undefined,
       branch: view.branch || undefined,
@@ -105,7 +110,7 @@ function SalesPageContent() {
     [view]
   );
   const hasFilters = Boolean(
-    filters.search || filters.status || filters.paymentStatus || filters.startDate || filters.endDate || filters.branch
+    filters.search || filters.status || filters.paymentStatus || filters.refundRequest || filters.startDate || filters.endDate || filters.branch
   );
 
   // Get user's branch ID if not admin
@@ -200,6 +205,15 @@ function SalesPageContent() {
         <Alert variant="error">
           Failed to load sales orders: {ordersError.message}
         </Alert>
+      )}
+
+      {view.refundRequest ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-yellow-400 bg-yellow-50 p-4 font-medium text-black">
+          Showing only sales with a refund waiting for approval
+          <Button variant="outline" size="sm" onClick={() => setFilters({ refundRequest: '' }, 'push')}>Show all sales</Button>
+        </div>
+      ) : (
+        <PendingRefundsNotice />
       )}
 
       {/* Stats Cards */}

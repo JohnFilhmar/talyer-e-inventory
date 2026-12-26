@@ -3,6 +3,15 @@ import { recordsActivity } from '../utils/activity.js';
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { highestSuffix, nextIdentifier, yearKey } from '../utils/sequence.js';
 
+const refundLines = [{
+  item: { type: mongoose.Schema.Types.ObjectId, required: true },
+  product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
+  name: String,
+  quantity: { type: Number, required: true, min: [1, 'Refund quantity must be at least 1'] },
+  amount: { type: Number, required: true, min: 0 },
+  disposition: { type: String, enum: ['sellable', 'discarded'], required: true }
+}];
+
 const salesOrderSchema = new mongoose.Schema(
   {
     orderNumber: {
@@ -193,17 +202,23 @@ const salesOrderSchema = new mongoose.Schema(
     // sales data as the sale it reverses. Written only by
     // utils/salesRefund.js, which computes every amount.
     refunds: [{
-      items: [{
-        item: { type: mongoose.Schema.Types.ObjectId, required: true },
-        product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
-        name: String,
-        quantity: { type: Number, required: true, min: [1, 'Refund quantity must be at least 1'] },
-        amount: { type: Number, required: true, min: 0 },
-        disposition: { type: String, enum: ['sellable', 'discarded'], required: true }
-      }],
+      items: refundLines,
       amount: { type: Number, required: true, min: 0 },
       reason: { type: String, maxlength: [500, 'Reason cannot exceed 500 characters'] },
       processedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      createdAt: { type: Date, default: Date.now }
+    }],
+    // Refunds a salesperson asked for. Only an admin's approval turns one into
+    // an entry in `refunds`; until then no money or stock has moved.
+    refundRequests: [{
+      items: refundLines,
+      amount: { type: Number, required: true, min: 0 },
+      reason: { type: String, required: true, maxlength: [500, 'Reason cannot exceed 500 characters'] },
+      status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+      requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+      reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      reviewedAt: Date,
+      reviewNote: { type: String, maxlength: [500, 'Note cannot exceed 500 characters'] },
       createdAt: { type: Date, default: Date.now }
     }],
     refundedAmount: { type: Number, default: 0, min: 0 },
@@ -231,6 +246,7 @@ salesOrderSchema.index({ createdAt: -1 });
 salesOrderSchema.index({ completedAt: -1 });
 salesOrderSchema.index({ 'payment.paidAt': -1 });
 salesOrderSchema.index({ 'refunds.createdAt': -1 });
+salesOrderSchema.index({ 'refundRequests.status': 1 });
 salesOrderSchema.index({ 'customer.name': 1 });
 salesOrderSchema.index({ 'customer.phone': 1 });
 

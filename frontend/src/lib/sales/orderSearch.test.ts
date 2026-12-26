@@ -44,6 +44,7 @@ describe('matchesOrderFilters', () => {
     expect(matchesOrderFilters(order, { branch: 'b2' })).toBe(false);
     expect(matchesOrderFilters(order, { status: 'completed' })).toBe(false);
     expect(matchesOrderFilters(order, { paymentStatus: 'paid' })).toBe(false);
+    expect(matchesOrderFilters(order, { refundRequest: 'pending' })).toBe(false);
     expect(matchesOrderFilters(order, { startDate: '2026-12-21', endDate: '2026-12-21' })).toBe(true);
     expect(matchesOrderFilters(order, { endDate: '2026-12-20' })).toBe(false);
   });

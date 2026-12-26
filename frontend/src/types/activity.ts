@@ -4,6 +4,8 @@ import type { UserRole } from './auth';
 export const ACTIVITY_ACTION_LABELS = {
   payment: 'Payment changed',
   refund: 'Refund',
+  refund_requested: 'Refund requested',
+  refund_rejected: 'Refund rejected',
   void: 'Void',
   created: 'Created',
   updated: 'Edited',

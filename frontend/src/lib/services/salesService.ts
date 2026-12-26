@@ -7,8 +7,8 @@ import type {
   UpdateOrderStatusPayload,
   UpdatePaymentPayload,
   SalesOrderListParams,
-  OrderRefund,
   RefundOrderPayload,
+  ReviewRefundPayload,
   VoidOrderPayload,
 } from '@/types/sales';
 
@@ -131,14 +131,15 @@ export const salesService = {
   },
 
   /**
-   * Refund some or all of a completed, paid order. The server computes the
-   * amount and returns the updated order with the recorded refund.
+   * Refund some or all of a completed, paid order. An admin's is recorded at
+   * once; anyone else's is a request that waits for one. The server computes
+   * the amount and returns the updated order.
    */
   async refund(
     id: string,
     payload: RefundOrderPayload
-  ): Promise<{ order: SalesOrder; refund: OrderRefund }> {
-    const { data } = await apiClient.post<ApiResponse<{ order: SalesOrder; refund: OrderRefund }>>(
+  ): Promise<{ order: SalesOrder }> {
+    const { data } = await apiClient.post<ApiResponse<{ order: SalesOrder }>>(
       `/sales/${id}/refunds`,
       payload
     );
@@ -147,6 +148,16 @@ export const salesService = {
       throw new Error(data.message ?? 'Failed to record refund');
     }
 
+    return data.data;
+  },
+
+  /** Approve or reject a refund a salesperson asked for. Admins only. */
+  async reviewRefund(id: string, requestId: string, payload: ReviewRefundPayload): Promise<SalesOrder> {
+    const { data } = await apiClient.post<ApiResponse<SalesOrder>>(
+      `/sales/${id}/refund-requests/${requestId}/review`,
+      payload
+    );
+    if (!data.data) throw new Error(data.message ?? 'The decision was not saved.');
     return data.data;
   },
 

@@ -29,6 +29,13 @@ const methodName = (value) => METHOD_NAMES[value] ?? words(value);
 const paymentStatus = (value) => (value === 'pending' ? 'Unpaid' : words(value));
 const lines = (items) => items.map((item) => `${item.name} x${item.quantity} at ${money(item.unitPrice)}`).join(', ');
 
+const REQUEST_STATUS = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected' };
+/** Only one request can wait at a time, so the last one is the one that changed. */
+const refundRequest = (requests) => {
+  const { status, amount, items } = requests.at(-1);
+  return `${REQUEST_STATUS[status]}: ${items.map((item) => `${item.name} x${item.quantity}`).join(', ')}, ${money(amount)}`;
+};
+
 const PAYMENT_FIELDS = {
   'payment.amountPaid': ['Amount received', money],
   'payment.method': ['Payment method', methodName],
@@ -48,7 +55,8 @@ const TRACKED = {
     label: (doc) => doc.orderNumber,
     fields: {
       'customer.name': ['Customer'], items: ['Items', lines], discount: ['Discount', money], total: ['Total', money],
-      ...PAYMENT_FIELDS, status: ['Status', words], refundedAmount: ['Refunded', money], notes: ['Notes'],
+      ...PAYMENT_FIELDS, status: ['Status', words], refundedAmount: ['Refunded', money],
+      refundRequests: ['Refund request', refundRequest], notes: ['Notes'],
     },
   },
   ServiceOrder: {
@@ -186,6 +194,8 @@ const actionFor = (before, after, changes, payment) => {
   const changed = (...fields) => changes.some((change) => fields.includes(change.field));
   if (!before) return 'created';
   if ((after.refunds?.length ?? 0) > (before.refunds?.length ?? 0)) return 'refund';
+  if ((after.refundRequests?.length ?? 0) > (before.refundRequests?.length ?? 0)) return 'refund_requested';
+  if (changed('Refund request')) return 'refund_rejected';
   if ((after.voids?.length ?? 0) > (before.voids?.length ?? 0)) return 'void';
   if (payment) return 'payment';
   if (changed('Active')) return after.isActive ? 'restored' : 'archived';
@@ -226,7 +236,11 @@ const record = async (entity, schema, before, after, { passwordChanged = false }
   const payment = after.payment ? paymentBetween(before, after) : undefined;
   const action = actionFor(before, after, changes, payment);
   if (!changes.length && !payment && action !== 'void') return;
-  const note = { refund: after.refunds?.at(-1)?.reason, void: after.voids?.at(-1)?.reason }[action];
+  const request = after.refundRequests?.at(-1);
+  const note = {
+    refund: after.refunds?.at(-1)?.reason, void: after.voids?.at(-1)?.reason,
+    refund_requested: request?.reason, refund_rejected: request?.reviewNote,
+  }[action];
   await write(user, { ...base, action, label: await label(after), changes, payment, note });
 };
 

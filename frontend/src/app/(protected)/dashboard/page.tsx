@@ -8,6 +8,7 @@ import { useLowStock } from '@/hooks/useStock';
 import { useMyJobs, useServiceOrders } from '@/hooks/useServices';
 import { formatCurrency } from '@/types/service';
 import { Spinner } from '@/components/ui';
+import { PendingRefundsNotice } from '@/components/sales';
 
 /**
  * Dashboard card component for stats
@@ -235,6 +236,8 @@ export default function DashboardPage() {
           Here is what is happening today.
         </p>
       </div>
+
+      {canReadSalesStats && <PendingRefundsNotice />}
 
       {/* Stats Overview */}
       {(canReadSalesStats || isMechanic) && (
