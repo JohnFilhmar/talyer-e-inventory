@@ -77,6 +77,14 @@ const salesOrderSchema = new mongoose.Schema(
         required: true,
         min: [0, 'Unit price cannot be negative']
       },
+      // What the branch paid for one, saved when the order is completed so a
+      // later cost change leaves old profit alone. Left out of every query
+      // that does not ask for it: salespeople and mechanics may not see costs.
+      unitCost: {
+        type: Number,
+        min: 0,
+        select: false
+      },
       discount: {
         type: Number,
         default: 0,
@@ -218,6 +226,11 @@ const salesOrderSchema = new mongoose.Schema(
 // Indexes for performance
 salesOrderSchema.index({ branch: 1, createdAt: -1 });
 salesOrderSchema.index({ 'payment.status': 1 });
+// The dates a sales report looks orders up by, besides createdAt.
+salesOrderSchema.index({ createdAt: -1 });
+salesOrderSchema.index({ completedAt: -1 });
+salesOrderSchema.index({ 'payment.paidAt': -1 });
+salesOrderSchema.index({ 'refunds.createdAt': -1 });
 salesOrderSchema.index({ 'customer.name': 1 });
 salesOrderSchema.index({ 'customer.phone': 1 });
 

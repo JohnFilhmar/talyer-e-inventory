@@ -51,6 +51,8 @@ export const completeSalesOrder = async (order, user) => {
         { statusCode: 400 }
       );
     }
+    // Kept for profit reports; see the note on the field.
+    item.unitCost = stock.costPrice;
     deductions.push({ stock, quantity: item.quantity });
   }
 

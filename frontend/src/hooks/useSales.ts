@@ -147,10 +147,11 @@ export function useSalesOrder(id: string | undefined) {
 /**
  * Hook to fetch sales statistics
  */
-export function useSalesStats(params?: { branch?: string }) {
+export function useSalesStats(params?: { branch?: string }, enabled = true) {
   return useQuery<SalesStats, Error>({
     queryKey: [...salesKeys.stats(), params] as const,
     queryFn: () => salesService.getStats(params),
+    enabled,
     staleTime: 60 * 1000, // 1 minute
   });
 }

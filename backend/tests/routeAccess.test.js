@@ -8,6 +8,7 @@ import branchRoutes from '../src/routes/branchRoutes.js';
 import categoryRoutes from '../src/routes/categoryRoutes.js';
 import motorcycleModelRoutes from '../src/routes/motorcycleModelRoutes.js';
 import productRoutes from '../src/routes/productRoutes.js';
+import reportRoutes from '../src/routes/reportRoutes.js';
 import salesRoutes from '../src/routes/salesRoutes.js';
 import serviceRoutes from '../src/routes/serviceRoutes.js';
 import stockRoutes from '../src/routes/stockRoutes.js';
@@ -23,6 +24,7 @@ const routers = {
   categories: categoryRoutes,
   'motorcycle-models': motorcycleModelRoutes,
   products: productRoutes,
+  reports: reportRoutes,
   sales: salesRoutes,
   services: serviceRoutes,
   stock: stockRoutes,

@@ -10,6 +10,7 @@ import {
   useDeactivateBranch,
   useActivateBranch,
 } from '@/hooks/useBranches';
+import { useSalesStats } from '@/hooks/useSales';
 import { BranchStatsGrid, BranchFormModal, DeactivateModal } from '@/components/branches';
 import { NegativeStockToggle } from '@/components/branches/NegativeStockToggle';
 import { Button } from '@/components/ui/Button';
@@ -44,6 +45,8 @@ export default function BranchDetailPage() {
     branchId,
     showAdminActions
   );
+
+  const { data: sales } = useSalesStats({ branch: branchId }, showAdminActions);
 
   // Mutations
   const deactivateMutation = useDeactivateBranch();
@@ -242,7 +245,7 @@ export default function BranchDetailPage() {
               <Spinner size="md" />
             </div>
           ) : stats ? (
-            <BranchStatsGrid stats={stats} />
+            <BranchStatsGrid stats={stats} sales={sales} />
           ) : (
             <p className="text-gray-500 text-center py-4">
               No statistics available.

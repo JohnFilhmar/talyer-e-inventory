@@ -359,14 +359,12 @@ export const getBranchStats = asyncHandler(async (req, res) => {
       active: activeStaffCount,
       inactive: staffCount - activeStaffCount
     },
-    // Additional stats will be added in later phases (products, sales, etc.)
+    // Additional stats will be added in later phases (products, etc.)
+    // Sales are not among them: any staff member can read this, and GET
+    // /sales/stats?branch= already answers it for those who may.
     inventory: {
       totalProducts: 0, // To be implemented in Phase 4
       lowStockItems: 0   // To be implemented in Phase 4
-    },
-    sales: {
-      totalOrders: 0,    // To be implemented in Phase 5
-      totalRevenue: 0    // To be implemented in Phase 5
     }
   };
 
