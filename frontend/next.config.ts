@@ -86,6 +86,9 @@ const nextConfig: NextConfig = {
 const withSerwist = withSerwistInit({
   swSrc: 'src/app/sw.ts',
   swDest: 'public/sw.js',
+  // The default reloads the page when the signal returns, wiping a sale being
+  // typed. Queries already refetch by themselves on reconnect.
+  reloadOnOnline: false,
   // The service worker aggressively caches; running it in `next dev` makes
   // every code change look like it did not apply.
   disable: isDev,

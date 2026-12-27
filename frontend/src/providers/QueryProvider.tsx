@@ -43,6 +43,10 @@ export const QueryProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             gcTime: 5 * 60 * 1000,
           },
           mutations: {
+            // Run even with no connection. The default holds every save in
+            // memory until the network returns, so the offline outbox was
+            // never reached and closing the page lost the sale.
+            networkMode: 'always',
             // Same rule, and it matters more here: a retried mutation is a
             // second write attempt, not just a wasted read.
             retry: (failureCount, error) => failureCount < 1 && !isClientError(error),
