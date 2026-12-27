@@ -14,7 +14,7 @@ const open = (role: UserRole) => pages.filter((page) => canOpenPage(page.replace
 describe('canOpenPage, over every page that exists', () => {
   it('gives a salesperson sales and services, and no inventory', () => {
     expect(open('salesperson')).toEqual([
-      '/dashboard', '/sales', '/sales/[id]', '/sales/[id]/invoice', '/sales/new', '/services', '/services/[id]',
+      '/dashboard', '/parts', '/sales', '/sales/[id]', '/sales/[id]/invoice', '/sales/new', '/services', '/services/[id]',
       '/services/[id]/invoice', '/services/new', '/sync',
     ]);
   });

@@ -24,6 +24,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useBranch, useBranches } from '@/hooks/useBranches';
 import { useAllActiveProducts } from '@/hooks/useProducts';
 import { buildPickerItems, type PickerItem } from '@/lib/sales/pickerItems';
+import { PartsForSale } from '@/components/parts';
 import { ProductPicker, QuantityInput } from '@/components/sales';
 import { useStockByBranch } from '@/hooks/useStock';
 import { useCreateSalesOrder } from '@/hooks/useSales';
@@ -39,6 +40,7 @@ import type { Stock, StockProduct } from '@/types/stock';
 import { matchScannedCode } from '@/lib/scanner/matchScannedCode';
 import type { CreateSalesOrderPayload } from '@/types/sales';
 import { resolveBranchId } from '@/types/auth';
+import type { PartPiece } from '@/types/part';
 
 /**
  * Format currency in Philippine Peso
@@ -78,6 +80,8 @@ interface LocalOrderItem {
   unitPrice: number;
   maxQuantity: number;
   discount: number;
+  /** One of a kind and not in the catalogue, so there is never a second one. */
+  unlistedPart?: boolean;
 }
 
 // Form schema for validation (flattened structure matching backend)
@@ -275,6 +279,21 @@ export default function NewSalePage() {
     return `Added ${product.name}.`;
   }, [orderItems, sellWithoutStock]);
 
+  const handleAddPart = (piece: PartPiece) => {
+    const { product } = piece;
+    if (!product || quantityInCart(product) > 0) return;
+    setOrderItems(prev => [...prev, {
+      product,
+      productName: `${piece.number} ${piece.description}`,
+      productSku: piece.number,
+      quantity: 1,
+      unitPrice: piece.sellingPrice ?? 0,
+      maxQuantity: 1,
+      discount: 0,
+      unlistedPart: true,
+    }]);
+  };
+
   // A scan puts a product on the sale once. Counting repeat scans turned a code
   // held in view, or scanned twice by mistake, into extra units; the quantity is
   // set by hand instead.
@@ -362,7 +381,10 @@ export default function NewSalePage() {
         notes: data.notes,
       };
 
-      await createOrderMutation.mutateAsync(payload);
+      await createOrderMutation.mutateAsync({
+        ...payload,
+        needsConnection: orderItems.some(({ unlistedPart }) => unlistedPart),
+      });
       
       // Navigate to sales list on success
       router.push('/sales');
@@ -530,6 +552,14 @@ export default function NewSalePage() {
                 </Alert>
               )}
 
+              {activeBranchId && (
+                <PartsForSale
+                  branchId={activeBranchId}
+                  isOnSale={(productId) => quantityInCart(productId) > 0}
+                  onAdd={handleAddPart}
+                />
+              )}
+
               {/* Order Items List */}
               {orderItems.length > 0 ? (
                 <div className="space-y-3">
@@ -542,7 +572,7 @@ export default function NewSalePage() {
                         className="flex items-center gap-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg"
                       >
                         <div className="flex-1 min-w-0">
-                          <p className="font-medium text-gray-900 dark:text-gray-100 truncate">
+                          <p className={`font-medium text-gray-900 dark:text-gray-100 ${item.unlistedPart ? 'wrap-anywhere' : 'truncate'}`}>
                             {item.productName}
                           </p>
                           <p className="text-sm text-gray-500">
@@ -557,6 +587,7 @@ export default function NewSalePage() {
                         </div>
                         
                         {/* Quantity Controls */}
+                        {!item.unlistedPart && (
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
@@ -582,6 +613,7 @@ export default function NewSalePage() {
                             <Plus className="w-4 h-4" />
                           </button>
                         </div>
+                        )}
 
                         {/* Item Total */}
                         <div className="w-24 text-right">

@@ -80,6 +80,7 @@ export const reconcile = async () => {
   const expected = await expectedReservations();
 
   const rows = await Stock.find({})
+    .setOptions({ withUnlistedParts: true })
     .select('product branch quantity reservedQuantity')
     .lean();
 

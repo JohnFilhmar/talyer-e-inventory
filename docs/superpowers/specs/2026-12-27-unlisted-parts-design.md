@@ -1,6 +1,6 @@
 # Selling parts that are not in the catalogue
 
-Status: waiting for John's approval.
+Status: approved by John on 2026-12-27.
 
 ## Why
 

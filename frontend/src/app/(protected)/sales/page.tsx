@@ -18,6 +18,7 @@ import {
   SalesFilters,
   SalesOrderTable,
 } from '@/components/sales';
+import { PendingPartsNotice } from '@/components/parts';
 import {
   ORDER_STATUS_OPTIONS,
   PAYMENT_STATUS_OPTIONS,
@@ -215,6 +216,7 @@ function SalesPageContent() {
       ) : (
         <PendingRefundsNotice />
       )}
+      <PendingPartsNotice />
 
       {/* Stats Cards */}
       <SalesStatsCards

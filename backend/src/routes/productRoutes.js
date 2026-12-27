@@ -1,6 +1,7 @@
 import express from 'express';
 const router = express.Router();
 import { hideCostFromNonAdmins } from '../middleware/hideCost.js';
+import { refuseUnlistedParts } from '../middleware/refuseUnlistedParts.js';
 
 // Cost price and margin are for admins only; stripped from every response below.
 router.use(hideCostFromNonAdmins);
@@ -419,6 +420,7 @@ router
   .put(
     protect,
     authorize(USER_ROLES.ADMIN),
+    refuseUnlistedParts,
     updateProductValidation,
     validate,
     updateProduct
@@ -426,6 +428,7 @@ router
   .delete(
     protect,
     authorize(USER_ROLES.ADMIN),
+    refuseUnlistedParts,
     productIdValidation,
     validate,
     deleteProduct
@@ -439,6 +442,7 @@ router
   .patch(
     protect,
     authorize(USER_ROLES.ADMIN),
+    refuseUnlistedParts,
     productIdValidation,
     validate,
     restoreProduct
@@ -450,6 +454,7 @@ router
   .post(
     protect,
     authorize(USER_ROLES.ADMIN),
+    refuseUnlistedParts,
     uploadSingleImage,
     handleUploadError,
     processImage,
@@ -462,6 +467,7 @@ router
   .post(
     protect,
     authorize(USER_ROLES.ADMIN),
+    refuseUnlistedParts,
     addImageValidation,
     validate,
     addProductImageUrl
@@ -472,6 +478,7 @@ router
   .delete(
     protect,
     authorize(USER_ROLES.ADMIN),
+    refuseUnlistedParts,
     deleteImageValidation,
     validate,
     deleteProductImage

@@ -67,8 +67,10 @@ const TRACKED = {
       totalAmount: ['Total', money], ...PAYMENT_FIELDS, status: ['Status', words], notes: ['Notes'],
     },
   },
+  // A part that is not in the catalogue is recorded as a PartPiece instead.
   Stock: {
     label: (doc) => nameOf('Product', doc.product),
+    when: (doc) => !doc.unlistedPart,
     fields: {
       ...PRICES, reorderPoint: ['Reorder point'], reorderQuantity: ['Reorder quantity'],
       supplier: ['Supplier'], location: ['Location'],
@@ -88,10 +90,28 @@ const TRACKED = {
   },
   Product: {
     label: (doc) => doc.name,
+    when: (doc) => !doc.unlistedPart,
     fields: {
       name: ['Name'], sku: ['SKU'], barcode: ['Barcode'], brand: ['Brand'], productModel: ['Model'],
       category: ['Category'], motorcycleModels: ['Fits'], ...PRICES, description: ['Description'],
       tags: ['Tags'], isDiscontinued: ['Discontinued'], ...ACTIVE,
+    },
+  },
+  PartPiece: {
+    label: (doc) => `${doc.number} ${doc.description}`,
+    fields: {
+      description: ['Description'], kind: ['Kind'], shape: ['Shape', words], condition: ['Condition', words],
+      safety: ['For brakes, steering or wheels', words], suggestedPrice: ['Suggested price', money], ...PRICES,
+      source: ['Came from', words], tags: ['Tags'], motorcycleModels: ['Fits'],
+      fits: ['Fitted', (fits) => fits.map(({ text, confirmedBy }) => `${text}${confirmedBy ? ' (confirmed)' : ''}`).join(', ')],
+      status: ['Status', words],
+    },
+  },
+  PartKind: {
+    label: (doc) => doc.name,
+    fields: {
+      name: ['Name'], aliases: ['Also called'], shape: ['Shape', words], tags: ['Tags'], motorcycleModels: ['Fits'],
+      notes: ['Notes'], isSafetyPart: ['For brakes, steering or wheels'], product: ['Catalogue product'], mergedInto: ['Merged into'],
     },
   },
   User: {
@@ -240,6 +260,7 @@ const record = async (entity, schema, before, after, { passwordChanged = false }
   const note = {
     refund: after.refunds?.at(-1)?.reason, void: after.voids?.at(-1)?.reason,
     refund_requested: request?.reason, refund_rejected: request?.reviewNote,
+    status_changed: after.decisionNote,
   }[action];
   await write(user, { ...base, action, label: await label(after), changes, payment, note });
 };

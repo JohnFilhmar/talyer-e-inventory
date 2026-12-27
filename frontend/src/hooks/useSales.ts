@@ -308,13 +308,20 @@ async function buildOptimisticSalesOrder(entry: SaleOutboxEntry): Promise<SalesO
  * `isNetworkError` failures are queued, so a real rejection (insufficient
  * stock, validation, a genuine 5xx) still reaches the caller as a rejected
  * mutation rather than being silently swallowed into the outbox.
+ *
+ * `needsConnection` is for a sale with a part that is not in the catalogue.
+ * There is only one of it, so its sale is never queued: someone else could
+ * sell it before the queue is sent.
  */
 export function useCreateSalesOrder() {
   const queryClient = useQueryClient();
 
-  return useMutation<SalesOrder, Error, CreateSalesOrderPayload>({
-    mutationFn: async (payload) => {
+  return useMutation<SalesOrder, Error, CreateSalesOrderPayload & { needsConnection?: boolean }>({
+    // A second attempt could record the same sale twice.
+    retry: false,
+    mutationFn: async ({ needsConnection, ...payload }) => {
       if (isOffline()) {
+        if (needsConnection) throw new Error('A part not in the list can only be sold online. Remove it, or wait for the connection.');
         const entry = await enqueueSalesOrder(payload);
         return buildOptimisticSalesOrder(entry);
       }
@@ -323,6 +330,7 @@ export function useCreateSalesOrder() {
         return await salesService.create(payload);
       } catch (error) {
         if (isNetworkError(error)) {
+          if (needsConnection) throw new Error('The connection dropped. Check the Sales list before trying again: the sale may have gone through.');
           const entry = await enqueueSalesOrder(payload);
           return buildOptimisticSalesOrder(entry);
         }

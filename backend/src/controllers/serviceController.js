@@ -579,6 +579,9 @@ export const updatePartsUsed = transactional(async (req, res) => {
     if (!product) {
       return ApiResponse.error(res, 404, `Product ${part.product} not found`);
     }
+    if (product.unlistedPart) {
+      return ApiResponse.error(res, 400, `${product.name} is not in the catalogue, so it can only be sold, not used on a job`);
+    }
 
     const stock = await Stock.findOne({ product: partProductId, branch: order.branch });
     if (!stock) {
