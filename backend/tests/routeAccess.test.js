@@ -7,6 +7,7 @@ import activityRoutes from '../src/routes/activityRoutes.js';
 import branchRoutes from '../src/routes/branchRoutes.js';
 import categoryRoutes from '../src/routes/categoryRoutes.js';
 import motorcycleModelRoutes from '../src/routes/motorcycleModelRoutes.js';
+import partRoutes from '../src/routes/partRoutes.js';
 import productRoutes from '../src/routes/productRoutes.js';
 import reportRoutes from '../src/routes/reportRoutes.js';
 import salesRoutes from '../src/routes/salesRoutes.js';
@@ -23,6 +24,7 @@ const routers = {
   branches: branchRoutes,
   categories: categoryRoutes,
   'motorcycle-models': motorcycleModelRoutes,
+  parts: partRoutes,
   products: productRoutes,
   reports: reportRoutes,
   sales: salesRoutes,
@@ -47,6 +49,8 @@ const ALLOWED = {
   ],
   salesperson: [
     ...READ_BY_ANYONE, ...READ_PRODUCTS, 'GET branches/:id/stats',
+    'GET parts/kinds', 'GET parts/kinds/:id', 'GET parts/pieces', 'GET parts/pieces/:id',
+    'POST parts/matches', 'POST parts/pieces', 'POST parts/pieces/:id/fits',
     'GET sales/', 'GET sales/:id', 'GET sales/:id/invoice', 'GET sales/branch/:branchId', 'GET sales/stats',
     'POST sales/', 'POST sales/:id/refunds', 'POST sales/:id/voids', 'PUT sales/:id/payment', 'PUT sales/:id/status',
     'GET services/', 'GET services/:id', 'GET services/:id/invoice', 'GET services/mechanics',

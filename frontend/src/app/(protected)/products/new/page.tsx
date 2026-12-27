@@ -203,6 +203,15 @@ function ProductForm({ mode, productId }: ProductFormProps) {
     return labels;
   }, [product]);
 
+  // "Create the product" on a kind of part passes what is already known.
+  useEffect(() => {
+    if (isEditing) return;
+    const known = new URLSearchParams(window.location.search);
+    const name = known.get('name');
+    if (name) setValue('name', name);
+    if (known.has('tag')) setValue('tags', known.getAll('tag'));
+  }, [isEditing, setValue]);
+
   // Populate form when editing
   useEffect(() => {
     if (isEditing && product) {

@@ -355,7 +355,7 @@ export const createProduct = asyncHandler(async (req, res) => {
   } = req.body;
 
   // Check if category exists
-  const categoryExists = await Category.findById(category);
+  const categoryExists = await Category.findById(asObjectId(category));
   if (!categoryExists) {
     return ApiResponse.error(res, 404, 'Category not found');
   }

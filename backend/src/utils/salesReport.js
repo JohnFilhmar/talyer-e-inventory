@@ -55,22 +55,30 @@ export const netSales = async (scope, range = null) => {
   };
 };
 
-const emptyLine = () => ({ orders: 0, units: 0, sales: 0, refunds: 0, vat: 0, cost: 0, unitsWithoutCost: 0 });
+const emptyLine = () => ({ orders: 0, units: 0, sales: 0, refunds: 0, vat: 0, cost: 0, unitsWithoutCost: 0, profitUnknown: 0 });
 
 const add = (line, amounts) => {
   for (const [field, value] of Object.entries(amounts)) line[field] += value;
 };
 
 /** Rounded once, at the end, so centavos cannot drift over a long period. */
-const finish = ({ sales, refunds, vat, cost, ...line }) => ({
+const finish = ({ sales, refunds, vat, cost, profitUnknown, ...line }) => ({
   ...line,
   sales: roundCurrency(sales),
   refunds: roundCurrency(refunds),
   net: roundCurrency(sales - refunds),
   vat: roundCurrency(vat),
   cost: roundCurrency(cost),
-  profit: roundCurrency(sales - refunds - vat - cost),
+  profitUnknown: roundCurrency(profitUnknown),
+  profit: roundCurrency(sales - refunds - vat - cost - profitUnknown),
 });
+
+/**
+ * What a line brings in that cannot be called profit: a part that is not in
+ * the catalogue, with no cost on record. Counting it as costing nothing would
+ * report the whole price as profit.
+ */
+const unknownProfit = (item, amount) => (item?.unlistedPart && !(item.unitCost > 0) ? amount : 0);
 
 const unitsOf = (lines) => lines.reduce((sum, { quantity }) => sum + quantity, 0);
 
@@ -83,19 +91,26 @@ const soldLine = (order, item) => {
     vat: (order.tax?.amount ?? 0) * share,
     cost: item.quantity * (item.unitCost ?? 0),
     unitsWithoutCost: item.unitCost > 0 ? 0 : item.quantity,
+    profitUnknown: unknownProfit(item, (order.total - (order.tax?.amount ?? 0)) * share),
   };
 };
 
 /** What one refunded line takes off. Its cost comes back only if the item did. */
 const refundedLine = (order, line) => {
   const item = order.items.find(({ _id }) => String(_id) === String(line.item));
+  const vat = order.total > 0 ? -(line.amount * (order.tax?.amount ?? 0)) / order.total : 0;
   return {
     units: -line.quantity,
     refunds: line.amount,
-    vat: order.total > 0 ? -(line.amount * (order.tax?.amount ?? 0)) / order.total : 0,
+    vat,
+    profitUnknown: unknownProfit(item, -line.amount - vat),
     cost: line.disposition === 'sellable' ? -line.quantity * (item?.unitCost ?? 0) : 0,
   };
 };
+
+/** Whether a sold line, or the line a refund points at, is a part that is not in the catalogue. */
+const isUnlisted = (order, line) =>
+  line.item ? order.items.some((item) => item.unlistedPart && String(item._id) === String(line.item)) : Boolean(line.unlistedPart);
 
 /** Every calendar day of a range, so a day with no sales still has a row. */
 const daysBetween = (startDate, endDate) => {
@@ -134,7 +149,7 @@ export const buildSalesReport = async ({ branch, startDate, endDate, range }) =>
 
   const inRange = (date) => Boolean(date) && date >= range.$gte && date < range.$lt;
   const totals = emptyLine();
-  const groups = { branches: new Map(), days: new Map(), products: new Map(), staff: new Map(), methods: new Map() };
+  const groups = { branches: new Map(), days: new Map(), products: new Map(), staff: new Map(), methods: new Map(), unlistedParts: new Map() };
   const lineIn = (group, key, label) => {
     if (!groups[group].has(key)) groups[group].set(key, { ...label, ...emptyLine() });
     return groups[group].get(key);
@@ -170,10 +185,15 @@ export const buildSalesReport = async ({ branch, startDate, endDate, range }) =>
       const seen = new Set();
       for (const { product, amounts } of lines) {
         const key = String(product.product);
-        const row = lineIn('products', key, { _id: product.product, name: product.name });
-        if (isSale && !seen.has(key)) row.orders += 1;
-        seen.add(key);
-        for (const line of [...targets, row]) add(line, amounts);
+        const rows = [[key, lineIn('products', key, { _id: product.product, name: product.name })]];
+        if (isUnlisted(order, product)) {
+          rows.push(['parts', lineIn('unlistedParts', String(order.branch), { _id: order.branch, name: branchName })]);
+        }
+        for (const [id, row] of rows) {
+          if (isSale && !seen.has(id)) row.orders += 1;
+          seen.add(id);
+        }
+        for (const line of [...targets, ...rows.map(([, row]) => row)]) add(line, amounts);
       }
     };
 
@@ -212,6 +232,7 @@ export const buildSalesReport = async ({ branch, startDate, endDate, range }) =>
     days: rows('days').sort((a, b) => a.date.localeCompare(b.date)),
     products: rows('products').sort((a, b) => b.units - a.units || byName(a, b)),
     staff: rows('staff').sort((a, b) => b.net - a.net || byName(a, b)),
+    unlistedParts: rows('unlistedParts').sort(byName),
     methods: rows('methods').sort((a, b) => b.net - a.net || byName(a, b)),
     ...outside,
     orders: listed.sort((a, b) => b.at - a.at).slice(0, LISTED_ORDERS),

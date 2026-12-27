@@ -108,7 +108,7 @@ describe('GET /api/reports/sales, worked by hand', () => {
     expect(totals).toEqual({
       orders: 5, units: 9, sales: 683.6, refunds: 200, net: 483.6, vat: 33.6,
       // 120 + 60 + 150 + 20, less the 60 that went back on the shelf.
-      cost: 290, profit: 160, unitsWithoutCost: 4,
+      cost: 290, profit: 160, unitsWithoutCost: 4, profitUnknown: 0,
     });
   });
 

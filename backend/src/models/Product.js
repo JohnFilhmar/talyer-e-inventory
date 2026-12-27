@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { recordsActivity } from '../utils/activity.js';
+import { hidesUnlistedParts } from '../utils/hidesUnlistedParts.js';
 import { highestSuffix, nextIdentifier } from '../utils/sequence.js';
 import { SPEC_UNITS } from '../config/constants.js';
 // Imported for its side effect of registering the model, not for a binding.
@@ -41,7 +42,7 @@ const productSchema = new mongoose.Schema(
     category: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Category',
-      required: [true, 'Category is required']
+      required: [function () { return !this.unlistedPart; }, 'Category is required']
     },
     brand: {
       type: String,
@@ -66,7 +67,7 @@ const productSchema = new mongoose.Schema(
     }],
     costPrice: {
       type: Number,
-      required: [true, 'Cost price is required'],
+      required: [function () { return !this.unlistedPart; }, 'Cost price is required'],
       min: [0, 'Cost price cannot be negative']
     },
     sellingPrice: {
@@ -191,7 +192,7 @@ productSchema.virtual('primaryImage').get(function() {
 
 // Virtual for profit margin
 productSchema.virtual('profitMargin').get(function() {
-  if (this.costPrice === 0) return 0;
+  if (!this.costPrice) return 0;
   return parseFloat(((this.sellingPrice - this.costPrice) / this.costPrice * 100).toFixed(2));
 });
 
@@ -280,6 +281,7 @@ productSchema.pre(['findOneAndUpdate', 'updateOne', 'updateMany'], function () {
   }
 });
 
+productSchema.plugin(hidesUnlistedParts, { identifiedBy: ['_id', 'sku'] });
 productSchema.plugin(recordsActivity, { entity: 'Product' });
 
 const Product = mongoose.model('Product', productSchema);

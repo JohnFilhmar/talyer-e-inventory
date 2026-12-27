@@ -16,6 +16,7 @@ import { giveBackStock, paidMessage, voidSalesOrder } from '../utils/salesVoid.j
 import { roundCurrency, sumCurrency } from '../utils/currency.js';
 import { refundSalesOrder, requestRefund, reviewRefundRequest, REFUND_DISPOSITIONS } from '../utils/salesRefund.js';
 import { netSales } from '../utils/salesReport.js';
+import { refuseParts } from '../utils/partPieces.js';
 import { transactional } from '../utils/transaction.js';
 // The fields a list may be ordered by. `sortBy` is used as an object key, so an
 // allow-list is what keeps an arbitrary string out of that position; anything
@@ -332,13 +333,14 @@ export const createSalesOrder = transactional(async (req, res) => {
       product: product._id,
       sku: product.sku,
       name: product.name,
+      ...(product.unlistedPart && { unlistedPart: true }),
       quantity: item.quantity,
       unitPrice: stock.sellingPrice, // Branch-specific price
       discount: item.discount || 0,
       total: 0 // Will be calculated in pre-save hook
     });
 
-    resolvedStocks.push({ stock, quantity: item.quantity });
+    resolvedStocks.push({ stock, quantity: item.quantity, product });
   }
 
   // Discount ceilings, checked here because the price comes from the branch's
@@ -366,6 +368,14 @@ export const createSalesOrder = transactional(async (req, res) => {
       `Order discount cannot exceed the subtotal of ${subtotalBeforeOrderDiscount}`
     );
   }
+
+  const partRefusal = await refuseParts(
+    preparedItems.map((item, index) => ({
+      ...resolvedStocks[index], discount: item.discount, value: item.quantity * item.unitPrice - item.discount,
+    })),
+    { branch, orderDiscount: Number(discount) || 0, isAdmin: req.user.role === USER_ROLES.ADMIN }
+  );
+  if (partRefusal) return ApiResponse.error(res, 400, partRefusal);
 
   // Two items in one order can name the same product, and the per-item
   // hasSufficientStock check above passes each on its own. Sum them and check

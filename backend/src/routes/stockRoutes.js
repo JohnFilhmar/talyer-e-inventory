@@ -1,6 +1,7 @@
 import express from 'express';
 const router = express.Router();
 import { hideCostFromNonAdmins } from '../middleware/hideCost.js';
+import { refuseUnlistedParts } from '../middleware/refuseUnlistedParts.js';
 
 // Cost price and margin are for admins only; stripped from every response below.
 router.use(hideCostFromNonAdmins);
@@ -256,6 +257,7 @@ router.post(
   '/transfers',
   protect,
   authorize(USER_ROLES.ADMIN),
+  refuseUnlistedParts,
   createTransferValidation,
   handleValidationErrors,
   stockController.createStockTransfer
@@ -311,6 +313,7 @@ router.post(
   '/restock',
   protect,
   authorize(USER_ROLES.ADMIN),
+  refuseUnlistedParts,
   restockValidation,
   handleValidationErrors,
   stockController.restockProduct
@@ -321,6 +324,7 @@ router.put(
   '/:id/restock',
   protect,
   authorize(USER_ROLES.ADMIN),
+  refuseUnlistedParts,
   restockByIdValidation,
   handleValidationErrors,
   stockController.restockById
@@ -331,6 +335,7 @@ router.post(
   '/adjust',
   protect,
   authorize(USER_ROLES.ADMIN),
+  refuseUnlistedParts,
   adjustStockValidation,
   handleValidationErrors,
   stockController.adjustStock
@@ -341,6 +346,7 @@ router.put(
   '/:id/adjust',
   protect,
   authorize(USER_ROLES.ADMIN),
+  refuseUnlistedParts,
   adjustByIdValidation,
   handleValidationErrors,
   stockController.adjustById
@@ -351,6 +357,7 @@ router.patch(
   '/:id/price',
   protect,
   authorize(USER_ROLES.ADMIN),
+  refuseUnlistedParts,
   param('id').isMongoId().withMessage('Valid stock ID is required'),
   body('sellingPrice').isFloat({ min: 0 }).withMessage('Selling price must be 0 or more').toFloat(),
   handleValidationErrors,

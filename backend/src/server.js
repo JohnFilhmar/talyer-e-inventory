@@ -145,6 +145,7 @@ import serviceRoutes from './routes/serviceRoutes.js';
 import publicRoutes from './routes/publicRoutes.js';
 import activityRoutes from './routes/activityRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import partRoutes from './routes/partRoutes.js';
 
 // Mount routes
 app.use('/api/auth', apiLimiter, authRoutes);
@@ -159,6 +160,7 @@ app.use('/api/sales', apiLimiter, salesRoutes);
 app.use('/api/services', apiLimiter, serviceRoutes);
 app.use('/api/activity', apiLimiter, activityRoutes);
 app.use('/api/reports', apiLimiter, reportRoutes);
+app.use('/api/parts', apiLimiter, partRoutes);
 // The public storefront. Its limiter is applied per route inside the router,
 // so a 429 there keeps its route label; see routes/publicRoutes.js.
 app.use('/api/public', publicRoutes);

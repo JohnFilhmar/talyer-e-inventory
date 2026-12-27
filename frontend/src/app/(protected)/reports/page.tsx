@@ -211,6 +211,8 @@ function ReportsPageContent() {
                   Profit is net sales less VAT and item cost, before rent, salaries and other expenses.
                   {report.totals.unitsWithoutCost > 0 &&
                     ` ${count(report.totals.unitsWithoutCost, 'item')} sold had no cost on record and counted as ₱0, so profit looks higher than it is.`}
+                  {report.totals.profitUnknown !== 0 &&
+                    ` ${formatCurrency(report.totals.profitUnknown)} from parts not in the list is left out, because nobody knows what they cost.`}
                 </p>
               )}
               <p>As of {formatDateTime(new Date(dataUpdatedAt).toISOString())}</p>
@@ -255,6 +257,9 @@ function ReportsPageContent() {
           )}
           {shown.items && (
             <ReportTable title="Items sold" note="Most sold first, less items returned." rows={report.products} rowKey={(row) => row._id ?? row.name} heading={named('Item')} columns={[items, ...money, ...profit]} empty="No items sold in this period." />
+          )}
+          {report.unlistedParts.length > 0 && (
+            <ReportTable title="Parts not in the list" note="Already counted in the totals above." rows={report.unlistedParts} rowKey={(row) => row._id ?? row.name} heading={named('Branch')} columns={allColumns} empty="" />
           )}
           {shown.staff && (
             <ReportTable title="By staff" note="Under the person who made the sale, refunds included." rows={report.staff} rowKey={(row) => row._id ?? row.name} heading={named('Person')} columns={allColumns} empty="No sales in this period." />

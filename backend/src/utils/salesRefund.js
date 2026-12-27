@@ -1,6 +1,7 @@
 import Stock from '../models/Stock.js';
 import Transaction from '../models/Transaction.js';
 import { roundCurrency, sumCurrency } from './currency.js';
+import { closeDiscardedPieces } from './partPieces.js';
 import { createMovementWithOldQuantity, MOVEMENT_TYPES } from './stockMovement.js';
 
 /** What happens to a returned item: back on the shelf, or written off. */
@@ -131,6 +132,9 @@ export const refundSalesOrder = async (order, { items, reason }, user) => {
       performedBy: user._id,
     });
   }
+
+  const discarded = lines.filter((line) => line.disposition === 'discarded');
+  await closeDiscardedPieces(discarded.map((line) => line.product), reason, user);
 
   await Transaction.create({
     type: 'refund',

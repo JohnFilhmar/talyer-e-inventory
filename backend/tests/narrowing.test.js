@@ -1,4 +1,4 @@
-import { asCount, asDate, asEnum, asObjectId } from '../src/utils/narrowing.js';
+import { asCount, asDate, asEnum, asObjectId, asText } from '../src/utils/narrowing.js';
 
 // No database: these are pure functions, so this suite runs anywhere.
 describe('asObjectId', () => {
@@ -85,5 +85,12 @@ describe('asCount', () => {
     expect(asCount('-5', 10)).toBe(10);
     expect(asCount(undefined, 10)).toBe(10);
     expect(asCount([], 10)).toBe(10);
+  });
+});
+
+describe('asText', () => {
+  it('keeps text and refuses a Mongo operator or a list', () => {
+    expect(asText('a@b.co')).toBe('a@b.co');
+    expect([asText({ $ne: null }), asText(['a@b.co']), asText(undefined)]).toEqual([null, null, null]);
   });
 });

@@ -76,6 +76,8 @@ const salesOrderSchema = new mongoose.Schema(
         type: String,
         required: true
       },
+      // A part that is not in the catalogue. Reports count these apart too.
+      unlistedPart: Boolean,
       quantity: {
         type: Number,
         required: true,

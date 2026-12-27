@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { recordsActivity } from '../utils/activity.js';
+import { hidesUnlistedParts } from '../utils/hidesUnlistedParts.js';
 
 const stockSchema = new mongoose.Schema(
   {
@@ -47,7 +48,8 @@ const stockSchema = new mongoose.Schema(
     },
     costPrice: {
       type: Number,
-      required: [true, 'Cost price is required'],
+      // A part that is not in the catalogue may have cost anything: absent is unknown.
+      required: [function () { return !this.unlistedPart; }, 'Cost price is required'],
       min: [0, 'Cost price cannot be negative']
     },
     sellingPrice: {
@@ -145,6 +147,7 @@ stockSchema.methods.deductStock = async function(quantity, { allowNegative = fal
   return await this.save();
 };
 
+stockSchema.plugin(hidesUnlistedParts, { identifiedBy: ['_id', 'product'] });
 stockSchema.plugin(recordsActivity, { entity: 'Stock' });
 
 const Stock = mongoose.model('Stock', stockSchema);

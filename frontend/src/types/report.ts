@@ -16,6 +16,8 @@ export interface ReportFigures {
   profit: number;
   /** Items sold with no cost on record. They count as costing nothing. */
   unitsWithoutCost: number;
+  /** Pesos from parts not in the catalogue whose cost nobody knows. Left out of profit. */
+  profitUnknown: number;
 }
 
 export interface NamedFigures extends ReportFigures {
@@ -57,6 +59,8 @@ export interface SalesReport {
   products: NamedFigures[];
   staff: NamedFigures[];
   methods: NamedFigures[];
+  /** Sales of parts not in the catalogue, by branch. Already in the totals. */
+  unlistedParts: NamedFigures[];
   unpaid: OutsideFigures;
   open: OutsideFigures;
   cancelled: OutsideFigures;

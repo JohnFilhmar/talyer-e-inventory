@@ -31,6 +31,8 @@ export const ACTIVITY_ENTITY_LABELS: Record<string, string> = {
   StockMovement: 'Stock count',
   StockTransfer: 'Stock transfer',
   Product: 'Product',
+  PartPiece: 'Part not in list',
+  PartKind: 'Kind of part',
   User: 'Account',
   Branch: 'Branch',
   Category: 'Category',

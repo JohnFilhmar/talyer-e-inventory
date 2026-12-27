@@ -36,7 +36,7 @@ const PUBLIC_DEFAULT_LIMIT = 24;
 const PUBLIC_TTL_SECONDS = 60;
 const MAX_SEARCH_LENGTH = 100;
 const MOTORCYCLE_SELECT = 'make model yearFrom yearTo';
-const LISTED = { isActive: true, isDiscontinued: { $ne: true } };
+const LISTED = { isActive: true, isDiscontinued: { $ne: true }, unlistedPart: { $ne: true } };
 
 /**
  * How many active branches hold available stock of each product, in one

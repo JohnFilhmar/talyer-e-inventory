@@ -11,6 +11,7 @@ import type { UserRole } from '@/types/auth';
 const PAGE_ROLES: Record<string, UserRole[]> = {
   '/dashboard': ['admin', 'salesperson', 'mechanic'],
   '/sync': ['admin', 'salesperson', 'mechanic'],
+  '/parts': ['admin', 'salesperson'],
   '/sales': ['admin', 'salesperson'],
   '/sales/new': ['admin', 'salesperson'],
   '/sales/[id]': ['admin', 'salesperson'],

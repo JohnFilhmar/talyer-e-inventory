@@ -4,6 +4,7 @@ import asyncHandler from '../utils/asyncHandler.js';
 import ApiResponse from '../utils/apiResponse.js';
 import CacheUtil from '../utils/cache.js';
 import { pickFields } from '../utils/pickFields.js';
+import { asObjectId } from '../utils/narrowing.js';
 import { CACHE_TTL } from '../config/constants.js';
 
 // The fields PUT /api/categories/:id accepts: the schema's top-level paths,
@@ -139,7 +140,7 @@ export const createCategory = asyncHandler(async (req, res) => {
 
   // If parent is provided, check if it exists
   if (parent) {
-    const parentCategory = await Category.findById(parent);
+    const parentCategory = await Category.findById(asObjectId(parent));
     if (!parentCategory) {
       return ApiResponse.error(res, 404, 'Parent category not found');
     }
@@ -193,7 +194,7 @@ export const updateCategory = asyncHandler(async (req, res) => {
       return ApiResponse.error(res, 400, 'Category cannot be its own parent');
     }
     
-    const parentCategory = await Category.findById(req.body.parent);
+    const parentCategory = await Category.findById(asObjectId(req.body.parent));
     if (!parentCategory) {
       return ApiResponse.error(res, 404, 'Parent category not found');
     }
