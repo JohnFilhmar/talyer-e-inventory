@@ -8,6 +8,7 @@ import { escapeRegex } from '../utils/regex.js';
 import { pickFields } from '../utils/pickFields.js';
 import { CACHE_TTL, USER_ROLES } from '../config/constants.js';
 import { allWordsFilter } from '../utils/textSearch.js';
+import { asObjectId } from '../utils/narrowing.js';
 
 /**
  * Staff identity is not customer-facing.
@@ -169,7 +170,7 @@ export const createBranch = asyncHandler(async (req, res) => {
 
   // Check if manager exists and has appropriate role
   if (manager) {
-    const managerUser = await User.findById(manager);
+    const managerUser = await User.findById(asObjectId(manager));
     if (!managerUser) {
       return ApiResponse.error(res, 404, 'Manager user not found');
     }
@@ -216,7 +217,7 @@ export const updateBranch = asyncHandler(async (req, res) => {
 
   // Check if new manager exists
   if (req.body.manager) {
-    const managerUser = await User.findById(req.body.manager);
+    const managerUser = await User.findById(asObjectId(req.body.manager));
     if (!managerUser) {
       return ApiResponse.error(res, 404, 'Manager user not found');
     }

@@ -8,6 +8,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import { issueCsrfToken, clearCsrfToken } from '../middleware/csrf.js';
 import { recordSession } from '../utils/activity.js';
+import { asText } from '../utils/narrowing.js';
 
 // Cookie options for refresh token
 // The permissive values require an explicitly declared debug environment.
@@ -65,7 +66,7 @@ const register = asyncHandler(async (req, res) => {
   }
 
   // Check if user exists
-  const userExists = await User.findOne({ email });
+  const userExists = await User.findOne({ email: asText(email) });
 
   if (userExists) {
     return ApiResponse.error(res, 400, 'User already exists');
@@ -118,7 +119,7 @@ const login = asyncHandler(async (req, res) => {
   }
 
   // Check for user (include password for comparison)
-  const user = await User.findOne({ email }).select('+password');
+  const user = await User.findOne({ email: asText(email) }).select('+password');
 
   if (!user) {
     return ApiResponse.error(res, 401, 'Invalid credentials');
@@ -254,7 +255,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
   const genericMessage =
     'If an account exists for that email, a password reset token has been issued';
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email: asText(email) });
 
   if (!user) {
     return ApiResponse.success(res, 200, genericMessage);
@@ -337,7 +338,7 @@ const registerCustomer = asyncHandler(async (req, res) => {
   }
 
   // Check if user exists
-  const userExists = await User.findOne({ email });
+  const userExists = await User.findOne({ email: asText(email) });
 
   if (userExists) {
     return ApiResponse.error(res, 400, 'An account with this email already exists');

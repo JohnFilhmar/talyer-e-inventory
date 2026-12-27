@@ -45,6 +45,15 @@ const OBJECT_ID = /^[0-9a-fA-F]{24}$/;
 export const asObjectId = (value) =>
   typeof value === 'string' && OBJECT_ID.test(value) ? value : null;
 
+/**
+ * Text, such as an email. Refuses an object, which Mongo would read as an
+ * operator rather than a value.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+export const asText = (value) => (typeof value === 'string' ? value : null);
+
 const REQUEST_ID = /^[\w-]{8,100}$/;
 
 /**
